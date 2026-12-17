@@ -2390,7 +2390,7 @@ class Evaluator(lark.visitors.Interpreter[Result]):
                 reduce_expr, init_expr_tree = self.build_reduce_macro_eval(tree)
                 initial_value = self.visit(init_expr_tree)
                 reduction = reduce(reduce_expr, member_list, initial_value)
-                return reduction
+                return cast(Result, reduction)
 
             # Not formally part of CEL...
             elif method_name_token.value == "min":

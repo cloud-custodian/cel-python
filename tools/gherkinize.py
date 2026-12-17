@@ -106,6 +106,17 @@ The ``basic.feature`` file created looks like this:
 The source ``.textproto`` files have a "section" heading which doesn't have a precise parallel in the Gherkin language.
 The sections become comments in the ``.feature`` file, and the section name is used to prefix each feature name.
 
+..  important::
+
+    This depends on Google-supplied ``cel.expr.conformance.test`` protobuf.
+
+    This is part of "google-cel-spec-protocolbuffers-pyi" and "google-cel-spec-protocolbuffers-python"
+    found in "https://buf.build/gen/python".
+
+    See https://protovalidate.com/cel/how-cel-works/ for more information.
+
+    Version 34.1.0.1.20260511204338+9c50239169c0 is pinned in the dependencies.
+    By version 37, some definitions have been moved or renamed.
 """
 
 import argparse
