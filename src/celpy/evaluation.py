@@ -56,23 +56,14 @@ import operator
 import os
 import re
 import sys
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence, Sized
 from functools import reduce, wraps
+from re import Match
 from string import Template
 from textwrap import dedent
 from typing import (
     Any,
-    Callable,
-    Dict,
-    Iterable,
-    Iterator,
-    List,
-    Mapping,
-    Match,
     Optional,
-    Sequence,
-    Sized,
-    Tuple,
-    Type,
     TypeVar,
     Union,
     cast,
@@ -86,13 +77,13 @@ import celpy.celtypes
 from celpy.celparser import tree_dump
 
 # An Annotation describes a union of types, functions, and function types.
-Annotation = Union[
-    celpy.celtypes.TypeType,
-    Callable[
+Annotation = (
+    celpy.celtypes.TypeType
+    | Callable[
         ..., celpy.celtypes.Value
-    ],  # Conversion functions and protobuf message type
-    Type[celpy.celtypes.FunctionType],  # Concrete class for annotations
-]
+    ]  # Conversion functions and protobuf message type
+    | type[celpy.celtypes.FunctionType]  # Concrete class for annotations
+)
 
 logger = logging.getLogger(f"celpy.{__name__}")
 
@@ -101,7 +92,7 @@ class CELSyntaxError(Exception):
     """CEL Syntax error -- the AST did not have the expected structure."""
 
     def __init__(
-        self, arg: Any, line: Optional[int] = None, column: Optional[int] = None
+        self, arg: Any, line: int | None = None, column: int | None = None
     ) -> None:
         super().__init__(arg)
         self.line = line
@@ -128,14 +119,14 @@ class CELEvalError(Exception):
     def __init__(
         self,
         *args: Any,
-        tree: Optional[lark.Tree] = None,
-        token: Optional[lark.Token] = None,
+        tree: lark.Tree | None = None,
+        token: lark.Token | None = None,
     ) -> None:
         super().__init__(*args)
         self.tree = tree
         self.token = token
-        self.line: Optional[int] = None
-        self.column: Optional[int] = None
+        self.line: int | None = None
+        self.column: int | None = None
         if self.tree:
             self.line = self.tree.meta.line
             self.column = self.tree.meta.column
@@ -202,7 +193,7 @@ class CELEvalError(Exception):
     def __rpow__(self, other: Any) -> "CELEvalError":
         return self
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         if isinstance(other, CELEvalError):
             return self.args == other.args
         return NotImplemented
@@ -214,11 +205,7 @@ class CELEvalError(Exception):
 # The interim results extend ``celtypes`` to include intermediate ``CELEvalError`` exception objects.
 # These can be deferred as part of commutative logical_and and logical_or operations.
 # It includes the responses to ``type()`` queries, also.
-Result = Union[
-    celpy.celtypes.Value,
-    CELEvalError,
-    celpy.celtypes.CELType,
-]
+Result = celpy.celtypes.Value | CELEvalError | celpy.celtypes.CELType
 
 # The various functions that apply to CEL data.
 # The evaluator's functions expand on the CELTypes to include CELEvalError and the
@@ -226,12 +213,9 @@ Result = Union[
 CELFunction = Callable[..., Result]
 
 # A combination of a CELType result or a function resulting from identifier evaluation.
-Result_Function = Union[
-    Result,
-    CELFunction,
-]
+Result_Function = Result | CELFunction
 
-Exception_Filter = Union[Type[BaseException], Sequence[Type[BaseException]]]
+Exception_Filter = type[BaseException] | Sequence[type[BaseException]]
 
 TargetFunc = TypeVar("TargetFunc", bound=CELFunction)
 
@@ -382,9 +366,9 @@ def function_size(container: Result) -> Result:
 
 
 def function_contains(
-    container: Union[
-        celpy.celtypes.ListType, celpy.celtypes.MapType, celpy.celtypes.StringType
-    ],
+    container: celpy.celtypes.ListType
+    | celpy.celtypes.MapType
+    | celpy.celtypes.StringType,
     item: Result,
 ) -> Result:
     """
@@ -418,70 +402,70 @@ def function_matches(text: str, pattern: str) -> Result:
 
 def function_getDate(
     ts: celpy.celtypes.TimestampType,
-    tz_name: Optional[celpy.celtypes.StringType] = None,
+    tz_name: celpy.celtypes.StringType | None = None,
 ) -> Result:
     return celpy.celtypes.IntType(ts.getDate(tz_name))
 
 
 def function_getDayOfMonth(
     ts: celpy.celtypes.TimestampType,
-    tz_name: Optional[celpy.celtypes.StringType] = None,
+    tz_name: celpy.celtypes.StringType | None = None,
 ) -> Result:
     return celpy.celtypes.IntType(ts.getDayOfMonth(tz_name))
 
 
 def function_getDayOfWeek(
     ts: celpy.celtypes.TimestampType,
-    tz_name: Optional[celpy.celtypes.StringType] = None,
+    tz_name: celpy.celtypes.StringType | None = None,
 ) -> Result:
     return celpy.celtypes.IntType(ts.getDayOfWeek(tz_name))
 
 
 def function_getDayOfYear(
     ts: celpy.celtypes.TimestampType,
-    tz_name: Optional[celpy.celtypes.StringType] = None,
+    tz_name: celpy.celtypes.StringType | None = None,
 ) -> Result:
     return celpy.celtypes.IntType(ts.getDayOfYear(tz_name))
 
 
 def function_getFullYear(
     ts: celpy.celtypes.TimestampType,
-    tz_name: Optional[celpy.celtypes.StringType] = None,
+    tz_name: celpy.celtypes.StringType | None = None,
 ) -> Result:
     return celpy.celtypes.IntType(ts.getFullYear(tz_name))
 
 
 def function_getMonth(
     ts: celpy.celtypes.TimestampType,
-    tz_name: Optional[celpy.celtypes.StringType] = None,
+    tz_name: celpy.celtypes.StringType | None = None,
 ) -> Result:
     return celpy.celtypes.IntType(ts.getMonth(tz_name))
 
 
 def function_getHours(
     ts: celpy.celtypes.TimestampType,
-    tz_name: Optional[celpy.celtypes.StringType] = None,
+    tz_name: celpy.celtypes.StringType | None = None,
 ) -> Result:
     return celpy.celtypes.IntType(ts.getHours(tz_name))
 
 
 def function_getMilliseconds(
     ts: celpy.celtypes.TimestampType,
-    tz_name: Optional[celpy.celtypes.StringType] = None,
+    tz_name: celpy.celtypes.StringType | None = None,
 ) -> Result:
     return celpy.celtypes.IntType(ts.getMilliseconds(tz_name))
 
 
 def function_getMinutes(
     ts: celpy.celtypes.TimestampType,
-    tz_name: Optional[celpy.celtypes.StringType] = None,
+    tz_name: celpy.celtypes.StringType | None = None,
 ) -> Result:
     return celpy.celtypes.IntType(ts.getMinutes(tz_name))
 
 
 def function_getSeconds(
     ts: celpy.celtypes.TimestampType,
-    tz_name: Optional[celpy.celtypes.StringType] = None,
+    tz_name: celpy.celtypes.StringType | None = None,
 ) -> Result:
     return celpy.celtypes.IntType(ts.getSeconds(tz_name))
 
@@ -627,19 +611,19 @@ class Referent:
 
     def __init__(
         self,
-        ref_to: Optional[Annotation] = None,
+        ref_to: Annotation | None = None,
         # TODO: Add value here, also, as a handy short-cut to avoid the value setter.
     ) -> None:
-        self.annotation: Optional[Annotation] = None
-        self.container: Optional["NameContainer"] = None
-        self._value: Union[
-            None,
-            Annotation,
-            celpy.celtypes.Value,
-            CELEvalError,
-            CELFunction,
-            "NameContainer",
-        ] = None
+        self.annotation: Annotation | None = None
+        self.container: NameContainer | None = None
+        self._value: (
+            None
+            | Annotation
+            | celpy.celtypes.Value
+            | CELEvalError
+            | CELFunction
+            | NameContainer
+        ) = None
         self._value_set = False  # Should NOT be private.
         if ref_to:
             self.annotation = ref_to
@@ -651,7 +635,7 @@ class Referent:
             f"_value={self._value!r})"
         )
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         # TODO: When minimum version >= 3.10, use match statement
         if isinstance(other, type(self)):
             same = (
@@ -710,7 +694,7 @@ Context = Mapping[str, Union[Result, "NameContainer", "CELFunction"]]
 IDENT = r"[_a-zA-Z][_a-zA-Z0-9]*"
 
 
-class NameContainer(Dict[str, Referent]):
+class NameContainer(dict[str, Referent]):
     """
     A namespace that fulfills the CEL name resolution requirement.
 
@@ -845,15 +829,15 @@ class NameContainer(Dict[str, Referent]):
 
     def __init__(
         self,
-        name: Optional[str] = None,
-        ref_to: Optional[Referent] = None,
+        name: str | None = None,
+        ref_to: Referent | None = None,
         parent: Optional["NameContainer"] = None,
     ) -> None:
         if name and ref_to:
             super().__init__({name: ref_to})
         else:
             super().__init__()
-        self.parent: Optional[NameContainer] = parent
+        self.parent: NameContainer | None = parent
 
     def load_annotations(
         self,
@@ -914,11 +898,9 @@ class NameContainer(Dict[str, Referent]):
         We can't return ``None`` from find_name because that's a valid value.
         """
 
-        pass
-
     @staticmethod
     def dict_find_name(
-        some_dict: Union[Dict[str, Referent], Referent], path: Sequence[str]
+        some_dict: dict[str, Referent] | Referent, path: Sequence[str]
     ) -> Referent:
         """
         Recursive navigation into mappings, messages, and packages.
@@ -932,13 +914,13 @@ class NameContainer(Dict[str, Referent]):
             head, *tail = path
             try:
                 return NameContainer.dict_find_name(
-                    cast(Dict[str, Referent], some_dict)[head], tail
+                    cast(dict[str, Referent], some_dict)[head], tail
                 )
             except KeyError:
                 NameContainer.logger.debug(
                     "%r not found in %s",
                     head,
-                    cast(Dict[str, Referent], some_dict).keys(),
+                    cast(dict[str, Referent], some_dict).keys(),
                 )
                 raise NameContainer.NotFound(path)
         else:
@@ -950,7 +932,7 @@ class NameContainer(Dict[str, Referent]):
             referent.value = cast(celpy.celtypes.MapType, some_dict)
             return referent
 
-    def find_name(self, path: List[str]) -> Referent:
+    def find_name(self, path: list[str]) -> Referent:
         """
         Find the name by searching down through nested packages or raise NotFound.
         Returns the Value associated with this Name.
@@ -1006,7 +988,7 @@ class NameContainer(Dict[str, Referent]):
             ),
         ):
             item = NameContainer.dict_find_name(
-                cast(Dict[str, Referent], sub_context.value), tail
+                cast(dict[str, Referent], sub_context.value), tail
             )
             return item
 
@@ -1020,7 +1002,7 @@ class NameContainer(Dict[str, Referent]):
         if self.parent is not None:
             yield from self.parent.parent_iter()
 
-    def resolve_name(self, package: Optional[str], name: str) -> Referent:
+    def resolve_name(self, package: str | None, name: str) -> Referent:
         """
         Search with less and less package prefix until we find the thing.
 
@@ -1067,13 +1049,13 @@ class NameContainer(Dict[str, Referent]):
         else:
             target = [""]
         # Pool of matches
-        matches: List[Tuple[List[str], Referent]] = []
+        matches: list[tuple[list[str], Referent]] = []
         # Target has an extra item to make the len non-zero.
         while not matches and target:
             target = target[:-1]
             for nc in self.parent_iter():
                 try:
-                    package_ident: List[str] = target + [name]
+                    package_ident: list[str] = target + [name]
                     # Find the Referent for this name.
                     ref_to = nc.find_name(package_ident)
                     matches.append((package_ident, ref_to))
@@ -1089,7 +1071,7 @@ class NameContainer(Dict[str, Referent]):
             raise KeyError(name)
         # Find the longest name match and return the Referent.
         # This feels hackish -- it should be the first referent value.
-        path, best_match = max(matches, key=lambda path_value: len(path_value[0]))
+        _path, best_match = max(matches, key=lambda path_value: len(path_value[0]))
         return best_match
 
     def clone(self) -> "NameContainer":
@@ -1099,7 +1081,7 @@ class NameContainer(Dict[str, Referent]):
         return new
 
     def get(  # type: ignore[override]
-        self, name: str, default: Optional[Referent] = None
+        self, name: str, default: Referent | None = None
     ) -> Union[
         Annotation, celpy.celtypes.Value, CELEvalError, CELFunction, "NameContainer"
     ]:
@@ -1187,10 +1169,10 @@ class Activation:
     def __init__(
         self,
         *,  # Keyword only, too many things here.
-        annotations: Optional[Mapping[str, Annotation]] = None,
-        vars: Optional[Context] = None,
-        functions: Optional[Union[Mapping[str, CELFunction], list[CELFunction]]] = None,
-        package: Optional[str] = None,
+        annotations: Mapping[str, Annotation] | None = None,
+        vars: Context | None = None,
+        functions: Mapping[str, CELFunction] | list[CELFunction] | None = None,
+        package: str | None = None,
         based_on: Optional["Activation"] = None,
     ) -> None:
         """
@@ -1260,8 +1242,8 @@ class Activation:
 
     def nested_activation(
         self,
-        annotations: Optional[Mapping[str, Annotation]] = None,  # Remove this.
-        vars: Optional[Context] = None,
+        annotations: Mapping[str, Annotation] | None = None,  # Remove this.
+        vars: Context | None = None,
     ) -> "Activation":
         """
         Create an Activation based on the current activation.
@@ -1285,7 +1267,7 @@ class Activation:
 
     def resolve_variable(
         self, name: str
-    ) -> Union[celpy.celtypes.Value, CELFunction, NameContainer]:
+    ) -> celpy.celtypes.Value | CELFunction | NameContainer:
         """Find the object referred to by the name.
 
         An Activation usually has a chain of NameContainers to be searched.
@@ -1301,20 +1283,18 @@ class Activation:
         logger.debug("resolve_variable(%r)", name)
         try:
             referent = self.identifiers.resolve_name(self.package, name)
-            return cast(Union[Result, NameContainer], referent.value)
+            return cast(Result | NameContainer, referent.value)
         except KeyError:
             return self.functions[name]
 
-    def resolve_function(
-        self, name: str
-    ) -> Union[CELFunction, celpy.celtypes.TypeType]:
+    def resolve_function(self, name: str) -> CELFunction | celpy.celtypes.TypeType:
         """A short-cut to find functions without looking at Variables first."""
         logger.debug("resolve_function(%r)", name)
         return self.functions[name]
 
     def __getattr__(
         self, name: str
-    ) -> Union[celpy.celtypes.Value, CELFunction, NameContainer]:
+    ) -> celpy.celtypes.Value | CELFunction | NameContainer:
         """Handle ``activation.name`` in transpiled code (or ``activation.get('name')``).
 
         If the name is not in the Activation with a value, a ``NameError`` exception must be raised.
@@ -1329,12 +1309,12 @@ class Activation:
             referent = self.identifiers.resolve_name(self.package, name)
             logger.debug("get/__getattr__(%r) ==> %r", name, referent)
             if referent._value_set:
-                return cast(Union[Result, NameContainer], referent.value)
+                return cast(Result | NameContainer, referent.value)
             else:
                 if referent.container:
                     return referent.container
                 elif referent.annotation:
-                    return cast(Union[Result, NameContainer], referent.annotation)
+                    return cast(Result | NameContainer, referent.annotation)
                 else:
                     raise RuntimeError(f"Corrupt {self!r}")  # pragma: no cover
         except KeyError:
@@ -1505,7 +1485,7 @@ class Evaluator(lark.visitors.Interpreter[Result]):
         # except KeyError:
         # return self.functions[name]  # Refactor ``self.functions`` into an Activation
 
-    def evaluate(self, context: Optional[Context] = None) -> celpy.celtypes.Value:
+    def evaluate(self, context: Context | None = None) -> celpy.celtypes.Value:
         """
         Evaluate this AST and return the value or raise an exception.
 
@@ -1523,7 +1503,7 @@ class Evaluator(lark.visitors.Interpreter[Result]):
             raise value
         return cast(celpy.celtypes.Value, value)
 
-    def visit_children(self, tree: lark.Tree) -> List[Result]:
+    def visit_children(self, tree: lark.Tree) -> list[Result]:
         """Extend the superclass to track nesting and current evaluation context."""
         self.level += 1
         result_value = super().visit_children(tree)
@@ -1531,7 +1511,7 @@ class Evaluator(lark.visitors.Interpreter[Result]):
         return result_value
 
     def function_eval(
-        self, name_token: lark.Token, exprlist: Optional[Iterable[Result]] = None
+        self, name_token: lark.Token, exprlist: Iterable[Result] | None = None
     ) -> Result:
         """
         Function evaluation.
@@ -1558,7 +1538,7 @@ class Evaluator(lark.visitors.Interpreter[Result]):
             return exprlist
 
         try:
-            list_exprlist = cast(List[Result], exprlist or [])
+            list_exprlist = cast(list[Result], exprlist or [])
             for expr in list_exprlist:
                 if isinstance(expr, CELEvalError):
                     return expr
@@ -1581,7 +1561,7 @@ class Evaluator(lark.visitors.Interpreter[Result]):
         self,
         object: Result,
         method_ident: lark.Token,
-        exprlist: Optional[Iterable[Result]] = None,
+        exprlist: Iterable[Result] | None = None,
     ) -> Result:
         """
         Method evaluation. While these are (nominally) attached to an object,
@@ -1615,7 +1595,7 @@ class Evaluator(lark.visitors.Interpreter[Result]):
             return exprlist
 
         try:
-            list_exprlist = cast(List[Result], exprlist or [])
+            list_exprlist = cast(list[Result], exprlist or [])
             return function(object, *list_exprlist)
         except ValueError as ex:
             value = CELEvalError(
@@ -1733,7 +1713,7 @@ class Evaluator(lark.visitors.Interpreter[Result]):
         elif len(tree.children) == 2:
             # func = self.functions["_||_"]   # Refactor ``self.functions`` into an Activation
             func = self.activation.resolve_function("_||_")
-            left, right = cast(Tuple[Result, Result], self.visit_children(tree))
+            left, right = cast(tuple[Result, Result], self.visit_children(tree))
             try:
                 return func(left, right)
             except TypeError as ex:
@@ -1767,7 +1747,7 @@ class Evaluator(lark.visitors.Interpreter[Result]):
         elif len(tree.children) == 2:
             # func = self.functions["_&&_"]    # Refactor ``self.functions`` into an Activation
             func = self.activation.resolve_function("_&&_")
-            left, right = cast(Tuple[Result, Result], self.visit_children(tree))
+            left, right = cast(tuple[Result, Result], self.visit_children(tree))
             try:
                 return func(left, right)
             except TypeError as ex:
@@ -1816,7 +1796,7 @@ class Evaluator(lark.visitors.Interpreter[Result]):
             return values[0]
 
         elif len(tree.children) == 2:
-            left_op, right_tree = cast(Tuple[lark.Tree, lark.Tree], tree.children)
+            left_op, _right_tree = cast(tuple[lark.Tree, lark.Tree], tree.children)
             # Map a node data in parse tree to an operation function.
             op_name = {
                 "relation_lt": "_<_",
@@ -1831,7 +1811,7 @@ class Evaluator(lark.visitors.Interpreter[Result]):
             func = self.activation.resolve_function(op_name)
             # NOTE: values have the structure [[left], right]
             (left, *_), right = cast(
-                Tuple[List[Result], Result], self.visit_children(tree)
+                tuple[list[Result], Result], self.visit_children(tree)
             )
             self.logger.debug("relation %r %s %r", left, op_name, right)
             try:
@@ -1877,7 +1857,7 @@ class Evaluator(lark.visitors.Interpreter[Result]):
             return values[0]
 
         elif len(tree.children) == 2:
-            left_op, right_tree = cast(Tuple[lark.Tree, lark.Tree], tree.children)
+            left_op, _right_tree = cast(tuple[lark.Tree, lark.Tree], tree.children)
             # Map a node data in parse tree to an operation function.
             op_name = {
                 "addition_add": "_+_",
@@ -1887,7 +1867,7 @@ class Evaluator(lark.visitors.Interpreter[Result]):
             func = self.activation.resolve_function(op_name)
             # NOTE: values have the structure [[left], right]
             (left, *_), right = cast(
-                Tuple[List[Result], Result], self.visit_children(tree)
+                tuple[list[Result], Result], self.visit_children(tree)
             )
             self.logger.debug("addition %r %s %r", left, op_name, right)
             try:
@@ -1941,7 +1921,7 @@ class Evaluator(lark.visitors.Interpreter[Result]):
             return values[0]
 
         elif len(tree.children) == 2:
-            left_op, right_tree = cast(Tuple[lark.Tree, lark.Tree], tree.children)
+            left_op, _right_tree = cast(tuple[lark.Tree, lark.Tree], tree.children)
             # Map a node data in parse tree to an operation function.
             op_name = {
                 "multiplication_div": "_/_",
@@ -1952,7 +1932,7 @@ class Evaluator(lark.visitors.Interpreter[Result]):
             func = self.activation.resolve_function(op_name)
             # NOTE: values have the structure [[left], right]
             (left, *_), right = cast(
-                Tuple[List[Result], Result], self.visit_children(tree)
+                tuple[list[Result], Result], self.visit_children(tree)
             )
             self.logger.debug("multiplication %r %s %r", left, op_name, right)
             try:
@@ -2013,7 +1993,7 @@ class Evaluator(lark.visitors.Interpreter[Result]):
             return values[0]
 
         elif len(tree.children) == 2:
-            op_tree, right_tree = cast(Tuple[lark.Tree, lark.Tree], tree.children)
+            op_tree, _right_tree = cast(tuple[lark.Tree, lark.Tree], tree.children)
             # Map a node data in parse tree to an operation function.
             op_name = {
                 "unary_not": "!_",
@@ -2022,7 +2002,7 @@ class Evaluator(lark.visitors.Interpreter[Result]):
             # func = self.functions[op_name]    # Refactor ``self.functions`` into an Activation
             func = self.activation.resolve_function(op_name)
             # NOTE: values has the structure [[], right]
-            left, right = cast(Tuple[List[Result], Result], self.visit_children(tree))
+            _left, right = cast(tuple[list[Result], Result], self.visit_children(tree))
             self.logger.debug("unary %s %r", op_name, right)
             try:
                 return func(right)
@@ -2074,7 +2054,7 @@ class Evaluator(lark.visitors.Interpreter[Result]):
           Within this, there are two children: a variable and an expression.
         """
         args = cast(lark.Tree, child.children[2])
-        var_tree, expr_tree = cast(Tuple[lark.Tree, lark.Tree], args.children)
+        var_tree, expr_tree = cast(tuple[lark.Tree, lark.Tree], args.children)
         idents = list(var_tree.find_data("ident"))
         if len(idents) != 1:
             # Essentially impossible.
@@ -2106,7 +2086,7 @@ class Evaluator(lark.visitors.Interpreter[Result]):
         The function will swallow exceptions, enabling short-circuit ``||`` and ``&&``.
         """
         args = cast(lark.Tree, child.children[2])
-        var_tree, expr_tree = cast(Tuple[lark.Tree, lark.Tree], args.children)
+        var_tree, expr_tree = cast(tuple[lark.Tree, lark.Tree], args.children)
         idents = list(var_tree.find_data("ident"))
         if len(idents) != 1:
             # Essentially impossible.
@@ -2137,7 +2117,7 @@ class Evaluator(lark.visitors.Interpreter[Result]):
 
     def build_reduce_macro_eval(
         self, child: lark.Tree
-    ) -> Tuple[Callable[[Result, Result], Result], lark.Tree]:
+    ) -> tuple[Callable[[Result, Result], Result], lark.Tree]:
         """
         Builds macro function and initial expression for reduce().
 
@@ -2158,7 +2138,7 @@ class Evaluator(lark.visitors.Interpreter[Result]):
         """
         args = cast(lark.Tree, child.children[2])
         reduce_var_tree, iter_var_tree, init_expr_tree, expr_tree = cast(
-            Tuple[lark.Tree, lark.Tree, lark.Tree, lark.Tree], args.children
+            tuple[lark.Tree, lark.Tree, lark.Tree, lark.Tree], args.children
         )
         reduce_idents = list(reduce_var_tree.find_data("ident"))
         iter_idents = list(iter_var_tree.find_data("ident"))
@@ -2250,7 +2230,7 @@ class Evaluator(lark.visitors.Interpreter[Result]):
         TODO: implement member "." IDENT for protobuf message types.
         """
         member_tree, property_name_token = cast(
-            Tuple[lark.Tree, lark.Token], tree.children
+            tuple[lark.Tree, lark.Token], tree.children
         )
         member = self.visit(member_tree)
         property_name = property_name_token.value
@@ -2316,7 +2296,7 @@ class Evaluator(lark.visitors.Interpreter[Result]):
         ]
 
         member_tree, method_name_token = cast(
-            Tuple[lark.Tree, lark.Token], tree.children[:2]
+            tuple[lark.Tree, lark.Token], tree.children[:2]
         )
 
         if method_name_token.value in {
@@ -2390,7 +2370,7 @@ class Evaluator(lark.visitors.Interpreter[Result]):
                 reduce_expr, init_expr_tree = self.build_reduce_macro_eval(tree)
                 initial_value = self.visit(init_expr_tree)
                 reduction = reduce(reduce_expr, member_list, initial_value)
-                return reduction
+                return cast(Result, reduction)
 
             # Not formally part of CEL...
             elif method_name_token.value == "min":
@@ -2412,13 +2392,13 @@ class Evaluator(lark.visitors.Interpreter[Result]):
             # Evaluate member, method IDENT and (if present) exprlist and apply.
             if len(tree.children) == 2:
                 member, ident = cast(
-                    Tuple[Result, lark.Token], self.visit_children(tree)
+                    tuple[Result, lark.Token], self.visit_children(tree)
                 )
                 result_value = self.method_eval(member, ident)
             else:
                 # assert len(tree.children) == 3
                 member, ident, expr_iter = cast(
-                    Tuple[Result, lark.Token, Iterable[Result]],
+                    tuple[Result, lark.Token, Iterable[Result]],
                     self.visit_children(tree),
                 )
                 result_value = self.method_eval(member, ident, expr_iter)
@@ -2625,7 +2605,7 @@ class Evaluator(lark.visitors.Interpreter[Result]):
                 exprlist = lark.Tree(data="exprlist", children=[])
             elif len(child.children) == 2:
                 name_token, exprlist = cast(
-                    Tuple[lark.Token, lark.Tree], child.children
+                    tuple[lark.Token, lark.Tree], child.children
                 )
             else:
                 raise CELSyntaxError(  # pragma: no cover
@@ -2733,7 +2713,7 @@ class Evaluator(lark.visitors.Interpreter[Result]):
         except StopIteration:
             pass
         # There are no CELEvalError values in the result, so we can narrow the domain.
-        result_value = celpy.celtypes.ListType(cast(List[celpy.celtypes.Value], values))
+        result_value = celpy.celtypes.ListType(cast(list[celpy.celtypes.Value], values))
         return result_value
 
     @trace
@@ -2747,9 +2727,9 @@ class Evaluator(lark.visitors.Interpreter[Result]):
         This creates a mapping, used by the :meth:`member_object` method to create
         and populate a protobuf object. Duplicate names are an error.
         """
-        fields: Dict[str, Any] = {}
+        fields: dict[str, Any] = {}
         pairs = cast(
-            Iterable[Tuple[lark.Token, lark.Tree]],
+            Iterable[tuple[lark.Token, lark.Tree]],
             zip(tree.children[0::2], tree.children[1::2]),
         )
         for ident_node, expr_node in pairs:
@@ -2781,7 +2761,7 @@ class Evaluator(lark.visitors.Interpreter[Result]):
 
         # Not sure if this cast is sensible. Should a CELEvalError propagate up from the
         # sub-expressions? See the error check in :py:func:`exprlist`.
-        keys_values = cast(List[celpy.celtypes.Value], self.visit_children(tree))
+        keys_values = cast(list[celpy.celtypes.Value], self.visit_children(tree))
         pairs = zip(keys_values[0::2], keys_values[1::2])
         for key, value in pairs:
             if key in result_value:
@@ -2944,22 +2924,22 @@ def macro_all(
 
 class TranspilerTree(lark.Tree):
     data: str
-    children: "Sequence[Union[lark.Token, TranspilerTree]]"  # type: ignore[assignment]
+    children: "Sequence[lark.Token | TranspilerTree]"  # type: ignore[assignment]
 
     def __init__(
         self,
         data: str,
-        children: "Sequence[Union[lark.Token, TranspilerTree]]",
-        meta: Optional[lark.tree.Meta] = None,
+        children: "Sequence[lark.Token | TranspilerTree]",
+        meta: lark.tree.Meta | None = None,
     ) -> None:
         super().__init__(data, children, meta)  # type: ignore [arg-type]
         self.expr_number: int = 0  # Updated by visitor
         self.transpiled: str = (
             f"ex_{self.expr_number}(activation)"  # Default, often replaced.
         )
-        self.checked_exception: Union[
-            tuple[Template, dict[str, Callable[[TranspilerTree], str]]], None
-        ] = None  # Optional
+        self.checked_exception: (
+            tuple[Template, dict[str, Callable[[TranspilerTree], str]]] | None
+        ) = None  # Optional
 
 
 class Transpiler:
@@ -3094,12 +3074,12 @@ class Transpiler:
         )  # the ``evaluation`` moodule
         evaluation_globals["base_activation"] = self.activation
         try:
-            exec(self.executable_code, evaluation_globals)
+            exec(self.executable_code, evaluation_globals)  # noqa: S102
             value = cast(celpy.celtypes.Value, evaluation_globals["CEL"])
             if isinstance(value, CELEvalError):
                 raise value
             return value
-        except Exception as ex:
+        except Exception as ex:  # noqa: BLE001
             # A Python problem during ``exec()``
             self.logger.error("Internal error: %r", ex)
             raise CELEvalError("evaluation error", type(ex), ex.args)
@@ -3179,7 +3159,7 @@ class Phase1Transpiler(lark.visitors.Visitor_Recursive):
             )
             tree.checked_exception = (
                 template,
-                dict(
+                dict(  # noqa: C408
                     n=lambda tree: str(tree.expr_number),
                     func_name=lambda tree: self.func_name("_?_:_"),
                     cond=lambda tree: cast(TranspilerTree, tree.children[0]).transpiled,
@@ -3205,7 +3185,7 @@ class Phase1Transpiler(lark.visitors.Visitor_Recursive):
             )
             tree.checked_exception = (
                 template,
-                dict(
+                dict(  # noqa: C408
                     n=lambda tree: str(tree.expr_number),
                     func_name=lambda tree: self.func_name("_||_"),
                     left=lambda tree: cast(TranspilerTree, tree.children[0]).transpiled,
@@ -3230,7 +3210,7 @@ class Phase1Transpiler(lark.visitors.Visitor_Recursive):
             )
             tree.checked_exception = (
                 template,
-                dict(
+                dict(  # noqa: C408
                     n=lambda tree: str(tree.expr_number),
                     func_name=lambda tree: self.func_name("_&&_"),
                     left=lambda tree: cast(TranspilerTree, tree.children[0]).transpiled,
@@ -3256,7 +3236,7 @@ class Phase1Transpiler(lark.visitors.Visitor_Recursive):
             tree.transpiled = cast(TranspilerTree, tree.children[0]).transpiled
         elif len(tree.children) == 2:
             left_op, right_tree = cast(
-                Tuple[TranspilerTree, TranspilerTree], tree.children
+                tuple[TranspilerTree, TranspilerTree], tree.children
             )
             op_name = {
                 "relation_lt": "_<_",
@@ -3286,7 +3266,7 @@ class Phase1Transpiler(lark.visitors.Visitor_Recursive):
             tree.transpiled = cast(TranspilerTree, tree.children[0]).transpiled
         elif len(tree.children) == 2:
             left_op, right_tree = cast(
-                Tuple[TranspilerTree, TranspilerTree], tree.children
+                tuple[TranspilerTree, TranspilerTree], tree.children
             )
             op_name = {
                 "addition_add": "_+_",
@@ -3313,7 +3293,7 @@ class Phase1Transpiler(lark.visitors.Visitor_Recursive):
         elif len(tree.children) == 2:
             template = Template("${func_name}(*${children})")
             left_op, right_tree = cast(
-                Tuple[TranspilerTree, TranspilerTree], tree.children
+                tuple[TranspilerTree, TranspilerTree], tree.children
             )
             op_name = {
                 "multiplication_mul": "_*_",
@@ -3340,7 +3320,7 @@ class Phase1Transpiler(lark.visitors.Visitor_Recursive):
         elif len(tree.children) == 2:
             template = Template("${func_name}(${children})")
             op_tree, right_tree = cast(
-                Tuple[TranspilerTree, TranspilerTree], tree.children
+                tuple[TranspilerTree, TranspilerTree], tree.children
             )
             op_name = {
                 "unary_not": "!_",
@@ -3381,7 +3361,7 @@ class Phase1Transpiler(lark.visitors.Visitor_Recursive):
         ..  todo:: Define a new get_name(member, 'name') function do this, avoiding the ``get()`` method.
         """
         member_tree, property_name_token = cast(
-            Tuple[TranspilerTree, lark.Token], tree.children
+            tuple[TranspilerTree, lark.Token], tree.children
         )
         template = Template("${left}.get('${right}')")
         tree.transpiled = template.substitute(
@@ -3394,15 +3374,15 @@ class Phase1Transpiler(lark.visitors.Visitor_Recursive):
 
         Two flavors: macro and non-macro.
         """
-        exprlist: Union[TranspilerTree, None]
+        exprlist: TranspilerTree | None
         if len(tree.children) == 3:
             member_tree, property_name_token, exprlist = cast(
-                Tuple[TranspilerTree, lark.Token, TranspilerTree], tree.children
+                tuple[TranspilerTree, lark.Token, TranspilerTree], tree.children
             )
         else:
             # len(tree.children) == 2, no [exprlist].
             member_tree, property_name_token = cast(
-                Tuple[TranspilerTree, lark.Token], tree.children
+                tuple[TranspilerTree, lark.Token], tree.children
             )
             exprlist = None
         if property_name_token.value in {
@@ -3425,7 +3405,7 @@ class Phase1Transpiler(lark.visitors.Visitor_Recursive):
             )
             if len(tree.children) == 3:
                 # Hackery. Undo the transpiling of the identifier and extract only the name.
-                context, bind_variable = cast(
+                _context, bind_variable = cast(
                     TranspilerTree, cast(TranspilerTree, tree.children[2]).children[0]
                 ).transpiled.split(".")
             else:
@@ -3437,7 +3417,7 @@ class Phase1Transpiler(lark.visitors.Visitor_Recursive):
 
             tree.checked_exception = (
                 template,
-                dict(
+                dict(  # noqa: C408
                     n=lambda tree: str(tree.expr_number),
                     macro=lambda tree: property_name_token.value,
                     member=lambda tree: (
@@ -3555,7 +3535,7 @@ class Phase1Transpiler(lark.visitors.Visitor_Recursive):
                 )
                 tree.checked_exception = (
                     template,
-                    dict(
+                    dict(  # noqa: C408
                         n=lambda tree: str(tree.expr_number),
                         exprlist=lambda tree: (
                             cast(TranspilerTree, tree.children[1]).transpiled
@@ -3799,10 +3779,8 @@ def celstr(token: lark.Token) -> celpy.celtypes.StringType:
         for match in (m.group() for m in match_iter):
             if len(match) == 1:
                 expanded = match
-            elif match[:2] == r"\x":
-                expanded = chr(int(match[2:], 16))
-            elif match[:2] in {r"\u", r"\U"}:
-                expanded = chr(int(match[2:], 16))
+            elif match[:2] == r"\x" or match[:2] in {r"\u", r"\U"}:
+                expanded = chr(int(match[2:], 16))  # noqa: FURB166
             elif match[:1] == "\\" and len(match) == 4:
                 expanded = chr(int(match[1:], 8))
             else:
@@ -3844,10 +3822,8 @@ def celbytes(token: lark.Token) -> celpy.celtypes.BytesType:
         for match in (m.group() for m in match_iter):
             if len(match) == 1:
                 yield from match.encode("utf-8")
-            elif match[:2] == r"\x":
-                yield int(match[2:], 16)
-            elif match[:2] == r"\u":
-                yield int(match[2:], 16)
+            elif match[:2] == r"\x" or match[:2] == r"\u":
+                yield int(match[2:], 16)  # noqa: FURB166
             elif match[:1] == "\\" and len(match) == 4:
                 yield int(match[1:], 8)
             else:

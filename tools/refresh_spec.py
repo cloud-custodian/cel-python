@@ -29,16 +29,14 @@ Environment Variables:
 """
 
 import os
-from pathlib import Path
 import re
 import shlex
 import subprocess
-from typing import Optional, Iterator
+from collections.abc import Iterator
+from pathlib import Path
 
 
-def shell(
-    command: str, *, cwd: Optional[Path] = None
-) -> subprocess.CompletedProcess[str]:
+def shell(command: str, *, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
     command_parsed = shlex.split(command)
     try:
         result = subprocess.run(
@@ -63,7 +61,7 @@ def main() -> None:
         os.environ.get("CEL_SPEC_PATH", Path.cwd().parent / "google" / "cel-spec")
     )
     tags_process = shell("git tag --list", cwd=base)
-    major, minor, patch, max_tag = max(tag_filter(tags_process.stdout))
+    _major, _minor, _patch, max_tag = max(tag_filter(tags_process.stdout))
     print(f"Fetching tag {max_tag}")
     pull_process = shell(f"git pull origin tag {max_tag}", cwd=base)
     print(pull_process.stdout)

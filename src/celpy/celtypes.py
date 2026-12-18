@@ -189,30 +189,21 @@ For example, there may be the following sequence:
 import datetime
 import logging
 import re
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from functools import reduce, wraps
 from math import fsum, trunc
 from typing import (
     Any,
-    Callable,
-    Dict,
-    Iterable,
-    List,
-    Mapping,
+    ClassVar,
     NoReturn,
-    Optional,
-    Sequence,
-    Tuple,
-    Type,
     TypeVar,
     Union,
     cast,
     overload,
 )
 
-import pendulum
-from pendulum import timezone
 import pendulum.tz.exceptions
-
+from pendulum import timezone
 
 logger = logging.getLogger(f"celpy.{__name__}")
 
@@ -232,22 +223,22 @@ Value = Union[
 ]
 
 # The domain of types used to build Annotations.
-CELType = Union[
-    Type["BoolType"],
-    Type["BytesType"],
-    Type["DoubleType"],
-    Type["DurationType"],
-    Type["IntType"],
-    Type["ListType"],
-    Type["MapType"],
-    Callable[..., None],  # Used instead of NullType
-    Type["StringType"],
-    Type["TimestampType"],
-    Type["TypeType"],  # Used to mark Protobuf Type values
-    Type["UintType"],
-    Type["PackageType"],
-    Type["MessageType"],
-]
+CELType = (
+    type["BoolType"]
+    | type["BytesType"]
+    | type["DoubleType"]
+    | type["DurationType"]
+    | type["IntType"]
+    | type["ListType"]
+    | type["MapType"]
+    | Callable[..., None]  # Used instead of NullType
+    | type["StringType"]
+    | type["TimestampType"]
+    | type["TypeType"]  # Used to mark Protobuf Type values
+    | type["UintType"]
+    | type["PackageType"]
+    | type["MessageType"]
+)
 
 
 def type_matched(method: Callable[[Any, Any], Any]) -> Callable[[Any, Any], Any]:
@@ -393,7 +384,7 @@ class BoolType(int):
     For CEL, we need to prevent the CEL expression ``-false`` from working.
     """
 
-    def __new__(cls: Type["BoolType"], source: Any) -> "BoolType":
+    def __new__(cls: type["BoolType"], source: Any) -> "BoolType":  # noqa: PYI034
         if source is None:
             return super().__new__(cls, 0)
         elif isinstance(source, BoolType):
@@ -425,8 +416,8 @@ class BoolType(int):
 class BytesType(bytes):
     """Python's bytes semantics are close to CEL."""
 
-    def __new__(
-        cls: Type["BytesType"],
+    def __new__(  # noqa: PYI034
+        cls: type["BytesType"],
         source: Union[str, bytes, Iterable[int], "BytesType", "StringType"],
         *args: Any,
         **kwargs: Any,
@@ -463,7 +454,7 @@ class DoubleType(float):
     TODO: Conversions from string? IntType? UintType? DoubleType?
     """
 
-    def __new__(cls: Type["DoubleType"], source: Any) -> "DoubleType":
+    def __new__(cls: type["DoubleType"], source: Any) -> "DoubleType":  # noqa: PYI034
         if source is None:
             return super().__new__(cls, 0)
         elif isinstance(source, MessageType):
@@ -504,11 +495,11 @@ class DoubleType(float):
             return DoubleType(super().__rtruediv__(other))
 
     @type_matched
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         return super().__eq__(other)
 
     @type_matched
-    def __ne__(self, other: Any) -> bool:
+    def __ne__(self, other: object) -> bool:
         return super().__ne__(other)
 
     def __hash__(self) -> int:
@@ -558,8 +549,8 @@ class IntType(int):
     IntType(-123)
     """
 
-    def __new__(
-        cls: Type["IntType"], source: Any, *args: Any, **kwargs: Any
+    def __new__(  # noqa: PYI034
+        cls: type["IntType"], source: Any, *args: Any, **kwargs: Any
     ) -> "IntType":
         convert: Callable[..., int]
         if source is None:
@@ -574,7 +565,7 @@ class IntType(int):
         elif isinstance(source, TimestampType):
             convert = int64(lambda src: src.timestamp())
         elif isinstance(source, (str, StringType)) and source[:2] in {"0x", "0X"}:
-            convert = int64(lambda src: int(src[2:], 16))
+            convert = int64(lambda src: int(src[2:], 16))  # noqa: FURB166
         elif isinstance(source, (str, StringType)) and source[:3] in {"-0x", "-0X"}:
             convert = int64(lambda src: -int(src[3:], 16))
         else:
@@ -651,11 +642,11 @@ class IntType(int):
         return IntType(go_mod)
 
     @type_matched
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         return super().__eq__(other)
 
     @type_matched
-    def __ne__(self, other: Any) -> bool:
+    def __ne__(self, other: object) -> bool:
         return super().__ne__(other)
 
     @type_matched
@@ -730,8 +721,8 @@ class UintType(int):
     TypeError: no such overload
     """
 
-    def __new__(
-        cls: Type["UintType"], source: Any, *args: Any, **kwargs: Any
+    def __new__(  # noqa: PYI034
+        cls: type["UintType"], source: Any, *args: Any, **kwargs: Any
     ) -> "UintType":
         convert: Callable[..., int]
         if isinstance(source, UintType):
@@ -741,7 +732,7 @@ class UintType(int):
         elif isinstance(source, TimestampType):
             convert = uint64(lambda src: src.timestamp())
         elif isinstance(source, (str, StringType)) and source[:2] in {"0x", "0X"}:
-            convert = uint64(lambda src: int(src[2:], 16))
+            convert = uint64(lambda src: int(src[2:], 16))  # noqa: FURB166
         elif isinstance(source, MessageType):
             # Used by protobuf.
             convert = uint64(
@@ -764,62 +755,62 @@ class UintType(int):
         raise TypeError("no such overload")
 
     @uint64
-    def __add__(self, other: Any) -> "UintType":
+    def __add__(self, other: object) -> "UintType":
         return UintType(super().__add__(cast(IntType, other)))
 
     @uint64
-    def __sub__(self, other: Any) -> "UintType":
+    def __sub__(self, other: object) -> "UintType":
         return UintType(super().__sub__(cast(IntType, other)))
 
     @uint64
-    def __mul__(self, other: Any) -> "UintType":
+    def __mul__(self, other: object) -> "UintType":
         return UintType(super().__mul__(cast(IntType, other)))
 
     @uint64
-    def __truediv__(self, other: Any) -> "UintType":
+    def __truediv__(self, other: object) -> "UintType":
         return UintType(super().__floordiv__(cast(IntType, other)))
 
     __floordiv__ = __truediv__
 
     @uint64
-    def __mod__(self, other: Any) -> "UintType":
+    def __mod__(self, other: object) -> "UintType":
         return UintType(super().__mod__(cast(IntType, other)))
 
     @uint64
-    def __radd__(self, other: Any) -> "UintType":
+    def __radd__(self, other: object) -> "UintType":
         return UintType(super().__radd__(cast(IntType, other)))
 
     @uint64
-    def __rsub__(self, other: Any) -> "UintType":
+    def __rsub__(self, other: object) -> "UintType":
         return UintType(super().__rsub__(cast(IntType, other)))
 
     @uint64
-    def __rmul__(self, other: Any) -> "UintType":
+    def __rmul__(self, other: object) -> "UintType":
         return UintType(super().__rmul__(cast(IntType, other)))
 
     @uint64
-    def __rtruediv__(self, other: Any) -> "UintType":
+    def __rtruediv__(self, other: object) -> "UintType":
         return UintType(super().__rfloordiv__(cast(IntType, other)))
 
     __rfloordiv__ = __rtruediv__
 
     @uint64
-    def __rmod__(self, other: Any) -> "UintType":
+    def __rmod__(self, other: object) -> "UintType":
         return UintType(super().__rmod__(cast(IntType, other)))
 
     @type_matched
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         return super().__eq__(other)
 
     @type_matched
-    def __ne__(self, other: Any) -> bool:
+    def __ne__(self, other: object) -> bool:
         return super().__ne__(other)
 
     def __hash__(self) -> int:
         return super().__hash__()
 
 
-class ListType(List[Value]):
+class ListType(list[Value]):
     """
     Native Python implements comparison operations between list objects.
 
@@ -836,19 +827,19 @@ class ListType(List[Value]):
     def __repr__(self) -> str:
         return f"{self.__class__.__name__}({super().__repr__()})"
 
-    def __lt__(self, other: Any) -> NoReturn:
+    def __lt__(self, other: object) -> NoReturn:
         raise TypeError("no such overload")
 
-    def __le__(self, other: Any) -> NoReturn:
+    def __le__(self, other: object) -> NoReturn:
         raise TypeError("no such overload")
 
-    def __gt__(self, other: Any) -> NoReturn:
+    def __gt__(self, other: object) -> NoReturn:
         raise TypeError("no such overload")
 
-    def __ge__(self, other: Any) -> NoReturn:
+    def __ge__(self, other: object) -> NoReturn:
         raise TypeError("no such overload")
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         if other is None:
             return False
 
@@ -870,7 +861,7 @@ class ListType(List[Value]):
             raise result_value
         return bool(result_value)
 
-    def __ne__(self, other: Any) -> bool:
+    def __ne__(self, other: object) -> bool:
         if not isinstance(other, (list, ListType)):
             raise TypeError(f"no such overload: ListType != {type(other)}")
 
@@ -893,13 +884,13 @@ class ListType(List[Value]):
         return BoolType(item in self)
 
 
-BaseMapTypes = Union[Mapping[Any, Any], Sequence[Tuple[Any, Any]], None]
+BaseMapTypes = Mapping[Any, Any] | Sequence[tuple[Any, Any]] | None
 
 
 MapKeyTypes = Union["IntType", "UintType", "BoolType", "StringType", str]
 
 
-class MapType(Dict[Value, Value]):
+class MapType(dict[Value, Value]):
     """
     Native Python allows mapping updates and any hashable type as a kay.
 
@@ -938,7 +929,7 @@ class MapType(Dict[Value, Value]):
             raise TypeError(f"unsupported key type: {type(key)}")
         return super().__getitem__(key)
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         if other is None:
             return False
 
@@ -962,7 +953,7 @@ class MapType(Dict[Value, Value]):
             raise result_value
         return bool(result_value)
 
-    def __ne__(self, other: Any) -> bool:
+    def __ne__(self, other: object) -> bool:
         if not isinstance(other, (Mapping, MapType)):
             raise TypeError(f"no such overload: MapType != {type(other)}")
 
@@ -990,7 +981,7 @@ class MapType(Dict[Value, Value]):
             raise result_value
         return bool(result_value)
 
-    def get(self, key: Any, default: Optional[Any] = None) -> Value:
+    def get(self, key: Any, default: Any | None = None) -> Value:
         """There is no default provision in CEL, that's a Python feature."""
         if not MapType.valid_key_type(key):
             raise TypeError(f"unsupported key type: {type(key)}")
@@ -1013,10 +1004,10 @@ class MapType(Dict[Value, Value]):
 class NullType:
     """Python's None semantics aren't quite right for CEL."""
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         return isinstance(other, NullType)
 
-    def __ne__(self, other: Any) -> bool:
+    def __ne__(self, other: object) -> bool:
         return not isinstance(other, NullType)
 
 
@@ -1026,8 +1017,8 @@ class StringType(str):
     We rely on the overlap between ``"/u270c"`` and ``"/U0001f431"`` in CEL and Python.
     """
 
-    def __new__(
-        cls: Type["StringType"],
+    def __new__(  # noqa: PYI034
+        cls: type["StringType"],
         source: Union[str, bytes, "BytesType", "StringType"],
         *args: Any,
         **kwargs: Any,
@@ -1043,10 +1034,10 @@ class StringType(str):
     def __repr__(self) -> str:
         return f"{self.__class__.__name__}({super().__repr__()})"
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         return super().__eq__(other)
 
-    def __ne__(self, other: Any) -> bool:
+    def __ne__(self, other: object) -> bool:
         return super().__ne__(other)
 
     def __hash__(self) -> int:
@@ -1111,11 +1102,11 @@ class TimestampType(datetime.datetime):
     available are those recognized by :mod:`pendulum.timezone`.
     """
 
-    TZ_ALIASES: Dict[str, str] = {}
+    TZ_ALIASES: ClassVar[dict[str, str]] = {}
 
-    def __new__(
-        cls: Type["TimestampType"],
-        source: Union[int, str, datetime.datetime],
+    def __new__(  # noqa: PYI034
+        cls: type["TimestampType"],
+        source: int | str | datetime.datetime,
         *args: Any,
         **kwargs: Any,
     ) -> "TimestampType":
@@ -1201,7 +1192,7 @@ class TimestampType(datetime.datetime):
         return TimestampType(result_value)
 
     @classmethod
-    def tz_name_lookup(cls, tz_name: str) -> Optional[datetime.tzinfo]:
+    def tz_name_lookup(cls, tz_name: str) -> datetime.tzinfo | None:
         """
         The ``pendulum`` parsing may be extended with additional aliases.
 
@@ -1209,7 +1200,7 @@ class TimestampType(datetime.datetime):
             Tweak ``celpy.celtypes.TimestampType.TZ_ALIASES``.
         """
         tz_lookup = str(tz_name)
-        tz: Optional[datetime.tzinfo]
+        tz: datetime.tzinfo | None
         if tz_lookup in cls.TZ_ALIASES:
             tz = timezone(cls.TZ_ALIASES[tz_lookup])
         else:
@@ -1221,7 +1212,7 @@ class TimestampType(datetime.datetime):
         return tz
 
     @classmethod
-    def tz_offset_parse(cls, tz_name: str) -> Optional[datetime.tzinfo]:
+    def tz_offset_parse(cls, tz_name: str) -> datetime.tzinfo | None:
         tz_pat = re.compile(r"^([+-]?)(\d\d?):(\d\d)$")
         tz_match = tz_pat.match(tz_name)
         if not tz_match:
@@ -1233,53 +1224,53 @@ class TimestampType(datetime.datetime):
         return tz
 
     @staticmethod
-    def tz_parse(tz_name: Optional[str]) -> Optional[datetime.tzinfo]:
+    def tz_parse(tz_name: str | None) -> datetime.tzinfo | None:
         if tz_name:
             tz = TimestampType.tz_name_lookup(tz_name)
             return tz
         else:
             return timezone("UTC")
 
-    def getDate(self, tz_name: Optional[StringType] = None) -> IntType:
+    def getDate(self, tz_name: StringType | None = None) -> IntType:
         new_tz = self.tz_parse(tz_name)
         return IntType(self.astimezone(new_tz).day)
 
-    def getDayOfMonth(self, tz_name: Optional[StringType] = None) -> IntType:
+    def getDayOfMonth(self, tz_name: StringType | None = None) -> IntType:
         new_tz = self.tz_parse(tz_name)
         return IntType(self.astimezone(new_tz).day - 1)
 
-    def getDayOfWeek(self, tz_name: Optional[StringType] = None) -> IntType:
+    def getDayOfWeek(self, tz_name: StringType | None = None) -> IntType:
         new_tz = self.tz_parse(tz_name)
         return IntType(self.astimezone(new_tz).isoweekday() % 7)
 
-    def getDayOfYear(self, tz_name: Optional[StringType] = None) -> IntType:
+    def getDayOfYear(self, tz_name: StringType | None = None) -> IntType:
         new_tz = self.tz_parse(tz_name)
         working_date = self.astimezone(new_tz)
         jan1 = datetime.datetime(working_date.year, 1, 1, tzinfo=new_tz)
         days = working_date.toordinal() - jan1.toordinal()
         return IntType(days)
 
-    def getMonth(self, tz_name: Optional[StringType] = None) -> IntType:
+    def getMonth(self, tz_name: StringType | None = None) -> IntType:
         new_tz = self.tz_parse(tz_name)
         return IntType(self.astimezone(new_tz).month - 1)
 
-    def getFullYear(self, tz_name: Optional[StringType] = None) -> IntType:
+    def getFullYear(self, tz_name: StringType | None = None) -> IntType:
         new_tz = self.tz_parse(tz_name)
         return IntType(self.astimezone(new_tz).year)
 
-    def getHours(self, tz_name: Optional[StringType] = None) -> IntType:
+    def getHours(self, tz_name: StringType | None = None) -> IntType:
         new_tz = self.tz_parse(tz_name)
         return IntType(self.astimezone(new_tz).hour)
 
-    def getMilliseconds(self, tz_name: Optional[StringType] = None) -> IntType:
+    def getMilliseconds(self, tz_name: StringType | None = None) -> IntType:
         new_tz = self.tz_parse(tz_name)
         return IntType(self.astimezone(new_tz).microsecond // 1000)
 
-    def getMinutes(self, tz_name: Optional[StringType] = None) -> IntType:
+    def getMinutes(self, tz_name: StringType | None = None) -> IntType:
         new_tz = self.tz_parse(tz_name)
         return IntType(self.astimezone(new_tz).minute)
 
-    def getSeconds(self, tz_name: Optional[StringType] = None) -> IntType:
+    def getSeconds(self, tz_name: StringType | None = None) -> IntType:
         new_tz = self.tz_parse(tz_name)
         return IntType(self.astimezone(new_tz).second)
 
@@ -1319,7 +1310,7 @@ class DurationType(datetime.timedelta):
     MinSeconds = -315576000000
     NanosecondsPerSecond = 1000000000
 
-    scale: Dict[str, float] = {
+    scale: dict[str, float] = {  # noqa: RUF012
         "ns": 1e-9,
         "us": 1e-6,
         "µs": 1e-6,
@@ -1330,8 +1321,8 @@ class DurationType(datetime.timedelta):
         "d": 24.0 * 60.0 * 60.0,
     }
 
-    def __new__(
-        cls: Type["DurationType"], seconds: Any, nanos: int = 0, **kwargs: Any
+    def __new__(  # noqa: PYI034
+        cls: type["DurationType"], seconds: Any, nanos: int = 0, **kwargs: Any
     ) -> "DurationType":
         if isinstance(seconds, datetime.timedelta):
             if not (cls.MinSeconds <= seconds.total_seconds() <= cls.MaxSeconds):
@@ -1370,7 +1361,7 @@ class DurationType(datetime.timedelta):
             # Sum the remaining time components: number * unit
             try:
                 seconds = sign * fsum(
-                    map(
+                    map(  # noqa: C417
                         lambda n_u: float(n_u.group(1)) * cls.scale[n_u.group(3)],
                         re.finditer(rf"([0-9]*(\.[0-9]*)?)({units_pattern})", seconds),
                     )
@@ -1388,7 +1379,7 @@ class DurationType(datetime.timedelta):
         return f"{self.__class__.__name__}({str(self)!r})"
 
     def __str__(self) -> str:
-        return "{0}s".format(int(self.total_seconds()))
+        return "{0}s".format(int(self.total_seconds()))  # noqa: UP030,UP032
 
     def __add__(self, other: Any) -> "DurationType":
         """
@@ -1419,19 +1410,19 @@ class DurationType(datetime.timedelta):
             return TimestampType(result_value)
         return DurationType(result_value)
 
-    def getHours(self, tz_name: Optional[str] = None) -> IntType:
+    def getHours(self, tz_name: str | None = None) -> IntType:
         assert tz_name is None
         return IntType(int(self.total_seconds() / 60 / 60))
 
-    def getMilliseconds(self, tz_name: Optional[str] = None) -> IntType:
+    def getMilliseconds(self, tz_name: str | None = None) -> IntType:
         assert tz_name is None
         return IntType(int(self.total_seconds() * 1000))
 
-    def getMinutes(self, tz_name: Optional[str] = None) -> IntType:
+    def getMinutes(self, tz_name: str | None = None) -> IntType:
         assert tz_name is None
         return IntType(int(self.total_seconds() / 60))
 
-    def getSeconds(self, tz_name: Optional[str] = None) -> IntType:
+    def getSeconds(self, tz_name: str | None = None) -> IntType:
         assert tz_name is None
         return IntType(int(self.total_seconds()))
 
@@ -1466,8 +1457,6 @@ class PackageType(MapType):
 
     TODO: This may not be needed.
     """
-
-    pass
 
 
 class MessageType(MapType):
