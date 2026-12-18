@@ -121,53 +121,53 @@ The sections become comments in the ``.feature`` file, and the section name is u
 
 import argparse
 import csv
-from datetime import datetime, timedelta, timezone
-from io import open
 import logging
-from pathlib import Path
 import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 if sys.version_info[:2] < (3, 11):
-    from typing import Any, Literal, Optional, Union, overload
-    from typing_extensions import Self
+    from typing import Any, Literal, overload
+
     import toml
+    from typing_extensions import Self
 
     def read_toml(path: Path) -> dict[str, Any]:  # pragma: no cover
         return toml.load(path)
 
 else:
-    from typing import Any, Literal, Optional, Union, overload, Self
+    from typing import Any, Literal, Self, overload
+
     import tomllib
 
     def read_toml(path: Path) -> dict[str, Any]:
         return tomllib.loads(path.read_text())
 
 
-from jinja2 import Environment, FileSystemLoader
-
 # Note that the `noqa: F401` annotations are because these imports are needed so
 # that the descriptors end up in the default descriptor pool, but aren't used
 # explicitly and thus would be otherwise flagged as unused imports.
 from cel.expr import checked_pb2, eval_pb2, value_pb2
-from cel.expr.conformance.test import simple_pb2
 from cel.expr.conformance.proto2 import (
-    test_all_types_pb2 as proto2_test_all_types,  # noqa: F401
     test_all_types_extensions_pb2 as proto2_test_all_types_extensions,  # noqa: F401
 )
+from cel.expr.conformance.proto2 import test_all_types_pb2 as proto2_test_all_types  # noqa: F401
 from cel.expr.conformance.proto3 import test_all_types_pb2 as proto3_test_all_types  # noqa: F401
+from cel.expr.conformance.test import simple_pb2
 from google.protobuf import (
     any_pb2,
-    descriptor_pool,
     descriptor,  # noqa: F401
+    descriptor_pool,
     duration_pb2,
-    message_factory,
     message,
+    message_factory,
     struct_pb2,
     symbol_database,  # noqa: F401
     text_format,
     timestamp_pb2,
     wrappers_pb2,
 )
+from jinja2 import Environment, FileSystemLoader
 
 logger = logging.getLogger("gherkinize")
 pool = descriptor_pool.Default()
@@ -203,7 +203,7 @@ class Config:
 
     # We tolerate some variation in the structure of the configuration for each
     # scenario, but we need to canonicalize it as we load it.
-    _ScenarioInput = Union[str, list[str], dict[Literal["tags"], list[str]]]
+    _ScenarioInput = str | list[str] | dict[Literal["tags"], list[str]]
     _SectionInput = dict[str, "Config._ScenarioInput"]
     _FeatureInput = dict[str, "Config._SectionInput"]
 
@@ -217,7 +217,7 @@ class Config:
         input = read_toml(path)
 
         features = [(k, Config._load_feature(k, v)) for k, v in input.items()]
-        self.features: dict[str, "Config._Feature"] = {
+        self.features: dict[str, Config._Feature] = {
             k: v for k, v in features if v is not None
         }
 
@@ -226,7 +226,7 @@ class Config:
         context: str, input: "Config._FeatureInput"
     ) -> "Config._Feature | None":
         if not isinstance(input, dict):
-            logger.error(f"[{context}]: Skipping invalid feature: {repr(input)}")
+            logger.error(f"[{context}]: Skipping invalid feature: {input!r}")
             return None
 
         sections = [
@@ -239,7 +239,7 @@ class Config:
         context: str, input: "Config._SectionInput"
     ) -> "Config._Section | None":
         if not isinstance(input, dict):
-            logger.error(f"[{context}]: Skipping invalid section: {repr(input)}")
+            logger.error(f"[{context}]: Skipping invalid section: {input!r}")
             return None
 
         scenarios = [
@@ -261,16 +261,16 @@ class Config:
             tags = Config._load_tag_list(f"{context}.tags", input["tags"])
 
         if tags is None:
-            logger.error(f"[{context}]: Skipping invalid scenario: {repr(input)}")
+            logger.error(f"[{context}]: Skipping invalid scenario: {input!r}")
             return None
 
         return {"tags": tags}
 
     @staticmethod
-    def _load_tag_list(context: str, input: Any) -> Union[list[str], None]:
+    def _load_tag_list(context: str, input: Any) -> list[str] | None:
         if not isinstance(input, list):
             logger.error(
-                f"[{context}]: Skipping invalid tags (must be a list): {repr(input)}"
+                f"[{context}]: Skipping invalid tags (must be a list): {input!r}"
             )
             return None
 
@@ -280,18 +280,18 @@ class Config:
         return [t for t in tags_and_nones if t is not None]
 
     @staticmethod
-    def _load_tag(context: str, input: Any) -> Union[str, None]:
+    def _load_tag(context: str, input: Any) -> str | None:
         # The only way this is called is with input of type str
         if not isinstance(input, str):  # pragma: no cover
             logger.error(
-                f"[{context}]: Skipping invalid tag (must be a string): {repr(input)}"
+                f"[{context}]: Skipping invalid tag (must be a string): {input!r}"
             )
             return None
         if not input.startswith("@"):
             logger.error(
-                f'[{context}]: Skipping invalid tag (must start with "@"): {repr(input)}'
+                f'[{context}]: Skipping invalid tag (must start with "@"): {input!r}'
             )
-            logger.error(f"[{context}]:   Did you mean {repr('@' + input)}?")
+            logger.error(f"[{context}]:   Did you mean {'@' + input!r}?")
             return None
 
         return input
@@ -313,13 +313,13 @@ class Config:
 class Result:
     def __init__(
         self,
-        kind: Union[Literal["value"], Literal["eval_error"], Literal["none"]] = "none",
-        value: "Optional[Union[CELValue, CELErrorSet]]" = None,
+        kind: Literal["value", "eval_error", "none"] = "none",
+        value: "CELValue | CELErrorSet | None" = None,
     ) -> None:
         self.kind = kind
         self.value = value
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         if not isinstance(other, Result):
             return NotImplemented  # pragma: no cover
         return (self.kind, self.value) == (
@@ -359,7 +359,7 @@ class CELValue:
     # TODO: expose pool = descriptor_pool.Default() and message_factory
     type_name = "celpy.celtypes.CELType"
 
-    def __init__(self, source: Optional[message.Message]) -> None:
+    def __init__(self, source: message.Message | None) -> None:
         self.source = source
 
     @staticmethod
@@ -370,7 +370,7 @@ class CELValue:
     @staticmethod
     def get_class_by_alias(
         alias: str,
-        base: Optional[type["CELValue"]] = None,
+        base: type["CELValue"] | None = None,
         error_on_none: Literal[True] = True,
     ) -> type["CELValue"]: ...
 
@@ -378,14 +378,14 @@ class CELValue:
     @staticmethod
     def get_class_by_alias(
         alias: str,
-        base: Optional[type["CELValue"]] = None,
+        base: type["CELValue"] | None = None,
         error_on_none: Literal[False] = False,
-    ) -> Optional[type["CELValue"]]: ...
+    ) -> type["CELValue"] | None: ...
 
     @staticmethod
     def get_class_by_alias(
-        alias: str, base: Optional[type["CELValue"]] = None, error_on_none: bool = True
-    ) -> Optional[type["CELValue"]]:
+        alias: str, base: type["CELValue"] | None = None, error_on_none: bool = True
+    ) -> type["CELValue"] | None:
         base_class = base if base else CELValue
 
         if base_class.is_aliased(alias):
@@ -446,9 +446,7 @@ class CELType(CELValue):
 
     def __init__(
         self,
-        value: Union[
-            value_pb2.Value, checked_pb2.Decl, checked_pb2.Decl.IdentDecl, str
-        ],
+        value: value_pb2.Value | checked_pb2.Decl | checked_pb2.Decl.IdentDecl | str,
     ) -> None:
         if isinstance(value, value_pb2.Value):
             self._from_cel_value(value)
@@ -468,7 +466,7 @@ class CELType(CELValue):
                     f"Unable to interpret type from {value.DESCRIPTOR.full_name} message"
                 )
             else:
-                raise TypeError(f"Unable to interpret type from {repr(value)}")
+                raise TypeError(f"Unable to interpret type from {value!r}")
 
     @staticmethod
     def is_aliased(alias: str) -> bool:
@@ -532,7 +530,7 @@ class CELType(CELValue):
     def __repr__(self) -> str:
         return self.name
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         if not isinstance(other, CELType):
             return NotImplemented  # pragma: no cover
         return self.name == other.name
@@ -557,11 +555,11 @@ class CELExprValue:
 
 
 class CELPrimitive(CELValue):
-    def __init__(self, source: Optional[message.Message], value: Any) -> None:
+    def __init__(self, source: message.Message | None, value: Any) -> None:
         self.value = value
         super().__init__(source)
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         if not isinstance(other, CELPrimitive):
             return NotImplemented  # pragma: no cover
         return bool(self.value == other.value)
@@ -570,18 +568,16 @@ class CELPrimitive(CELValue):
         return hash(self.value)
 
     def __repr__(self) -> str:
-        return f"{self.type_name}(source={repr(self.value)})"
+        return f"{self.type_name}(source={self.value!r})"
 
 
 class CELInt(CELPrimitive):
     type_name = "celpy.celtypes.IntType"
 
     def __init__(
-        self, source: Union[wrappers_pb2.Int32Value, wrappers_pb2.Int64Value, int]
+        self, source: wrappers_pb2.Int32Value | wrappers_pb2.Int64Value | int
     ) -> None:
-        if isinstance(source, wrappers_pb2.Int32Value) or isinstance(
-            source, wrappers_pb2.Int64Value
-        ):
+        if isinstance(source, (wrappers_pb2.Int32Value, wrappers_pb2.Int64Value)):
             value = source.value
             super().__init__(source, value)
         else:
@@ -603,11 +599,9 @@ class CELUint(CELPrimitive):
     type_name = "celpy.celtypes.UintType"
 
     def __init__(
-        self, source: Union[wrappers_pb2.UInt32Value, wrappers_pb2.UInt64Value, int]
+        self, source: wrappers_pb2.UInt32Value | wrappers_pb2.UInt64Value | int
     ) -> None:
-        if isinstance(source, wrappers_pb2.UInt32Value) or isinstance(
-            source, wrappers_pb2.UInt64Value
-        ):
+        if isinstance(source, (wrappers_pb2.UInt32Value, wrappers_pb2.UInt64Value)):
             value = source.value
             super().__init__(source, value)
         else:
@@ -629,11 +623,9 @@ class CELDouble(CELPrimitive):
     type_name = "celpy.celtypes.DoubleType"
 
     def __init__(
-        self, source: Union[wrappers_pb2.FloatValue, wrappers_pb2.DoubleValue, float]
+        self, source: wrappers_pb2.FloatValue | wrappers_pb2.DoubleValue | float
     ) -> None:
-        if isinstance(source, wrappers_pb2.FloatValue) or isinstance(
-            source, wrappers_pb2.DoubleValue
-        ):
+        if isinstance(source, (wrappers_pb2.FloatValue, wrappers_pb2.DoubleValue)):
             value = source.value
             super().__init__(source, value)
         else:
@@ -654,14 +646,14 @@ class CELDouble(CELPrimitive):
     def __repr__(self) -> str:
         source = repr(self.value)
         if source in ["-inf", "inf", "nan"]:
-            source = f"float({repr(source)})"
+            source = f"float({source!r})"
         return f"{self.type_name}(source={source})"
 
 
 class CELBool(CELPrimitive):
     type_name = "celpy.celtypes.BoolType"
 
-    def __init__(self, source: Union[wrappers_pb2.BoolValue, bool]) -> None:
+    def __init__(self, source: wrappers_pb2.BoolValue | bool) -> None:
         if isinstance(source, wrappers_pb2.BoolValue):
             value = source.value
             super().__init__(source, value)
@@ -677,7 +669,7 @@ class CELBool(CELPrimitive):
 class CELString(CELPrimitive):
     type_name = "celpy.celtypes.StringType"
 
-    def __init__(self, source: Union[wrappers_pb2.StringValue, str]) -> None:
+    def __init__(self, source: wrappers_pb2.StringValue | str) -> None:
         if isinstance(source, wrappers_pb2.StringValue):
             value = source.value
             super().__init__(source, value)
@@ -701,7 +693,7 @@ class CELString(CELPrimitive):
 class CELBytes(CELPrimitive):
     type_name = "celpy.celtypes.BytesType"
 
-    def __init__(self, source: Union[wrappers_pb2.BytesValue, bytes]) -> None:
+    def __init__(self, source: wrappers_pb2.BytesValue | bytes) -> None:
         if isinstance(source, wrappers_pb2.BytesValue):
             value = source.value
             super().__init__(source, value)
@@ -735,7 +727,7 @@ class CELNull(CELValue):
     def is_aliased(alias: str) -> bool:
         return alias in ["null", "null_type", "null_value"]
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         if other is None:
             return True
         if not isinstance(other, CELNull):
@@ -750,7 +742,7 @@ class CELList(CELValue):
     type_name = "celpy.celtypes.ListType"
 
     def __init__(
-        self, source: Union[struct_pb2.ListValue, value_pb2.ListValue, list[CELValue]]
+        self, source: struct_pb2.ListValue | value_pb2.ListValue | list[CELValue]
     ) -> None:
         if isinstance(source, (struct_pb2.ListValue, value_pb2.ListValue)):
             self.values = [CELValue.from_proto(v) for v in source.values]
@@ -763,7 +755,7 @@ class CELList(CELValue):
     def is_aliased(alias: str) -> bool:
         return alias in ["list", "list_type", "list_value", "google.protobuf.ListValue"]
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         if not isinstance(other, CELList):
             return NotImplemented  # pragma: no cover
         return self.values == other.values
@@ -776,7 +768,7 @@ class CELMap(CELValue):
     type_name = "celpy.celtypes.MapType"
 
     def __init__(
-        self, source: Union[struct_pb2.Struct, value_pb2.MapValue, dict[str, CELValue]]
+        self, source: struct_pb2.Struct | value_pb2.MapValue | dict[str, CELValue]
     ) -> None:
         self.value = {}
         if isinstance(source, struct_pb2.Struct):
@@ -793,15 +785,15 @@ class CELMap(CELValue):
             self.value = source
             super().__init__(None)
         else:  # pragma: no cover
-            raise TypeError(f"Cannot use {repr(source)} as map input")
+            raise TypeError(f"Cannot use {source!r} as map input")
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         if not isinstance(other, CELMap):
             return NotImplemented  # pragma: no cover
         return self.value == other.value
 
     def __repr__(self) -> str:
-        return f"{self.type_name}({repr(self.value)})"
+        return f"{self.type_name}({self.value!r})"
 
     @staticmethod
     def is_aliased(alias: str) -> bool:
@@ -830,9 +822,7 @@ class AnyWrapper(CELValue):
 class CELDuration(CELValue):
     type_name = "celpy.celtypes.DurationType"
 
-    def __init__(
-        self, seconds: Union[duration_pb2.Duration, int], nanos: int = 0
-    ) -> None:
+    def __init__(self, seconds: duration_pb2.Duration | int, nanos: int = 0) -> None:
         if isinstance(seconds, message.Message):
             self.seconds = seconds.seconds
             self.nanos = seconds.nanos
@@ -846,7 +836,7 @@ class CELDuration(CELValue):
     def is_aliased(alias: str) -> bool:
         return alias in ["google.protobuf.Duration"]
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         if not isinstance(other, CELDuration):
             return NotImplemented  # pragma: no cover
         return (self.seconds, self.nanos) == (
@@ -861,9 +851,7 @@ class CELDuration(CELValue):
 class CELTimestamp(CELValue):
     type_name = "celpy.celtypes.TimestampType"
 
-    def __init__(
-        self, seconds: Union[timestamp_pb2.Timestamp, int], nanos: int = 0
-    ) -> None:
+    def __init__(self, seconds: timestamp_pb2.Timestamp | int, nanos: int = 0) -> None:
         if isinstance(seconds, timestamp_pb2.Timestamp):
             self.seconds = seconds.seconds
             self.nanos = seconds.nanos
@@ -881,11 +869,11 @@ class CELTimestamp(CELValue):
         return alias in ["google.protobuf.Timestamp"]
 
     def __repr__(self) -> str:
-        return f"{self.type_name}({repr(self.value)})"
+        return f"{self.type_name}({self.value!r})"
 
 
 class CELStatus(CELValue):
-    def __init__(self, message: Union[eval_pb2.Status, str], code: int = 0) -> None:
+    def __init__(self, message: eval_pb2.Status | str, code: int = 0) -> None:
         if isinstance(message, eval_pb2.Status):
             self.message = message.message
             self.code = message.code
@@ -899,7 +887,7 @@ class CELStatus(CELValue):
     def is_aliased(alias: str) -> bool:
         return alias in ["cel.expr.Status"]
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         if not isinstance(other, CELStatus):
             return NotImplemented  # pragma: no cover
         return (self.message, self.code) == (
@@ -914,7 +902,7 @@ class CELStatus(CELValue):
 class CELErrorSet(CELValue):
     type_name = "CELEvalError"
 
-    def __init__(self, message: Union[eval_pb2.ErrorSet, list[CELStatus], str]) -> None:
+    def __init__(self, message: eval_pb2.ErrorSet | list[CELStatus] | str) -> None:
         self.errors = []
         if isinstance(message, eval_pb2.ErrorSet):
             for status in message.errors:
@@ -929,11 +917,11 @@ class CELErrorSet(CELValue):
         elif isinstance(message, list):
             for m in message:
                 if not isinstance(m, CELStatus):  # pragma: no cover
-                    raise TypeError(f"Cannot use {repr(m)} in place of status")
+                    raise TypeError(f"Cannot use {m!r} in place of status")
                 self.errors.append(m)
             super().__init__(None)
         else:  # pragma: no cover
-            raise TypeError(f"Cannot use {repr(message)} as error set input")
+            raise TypeError(f"Cannot use {message!r} as error set input")
 
     @staticmethod
     def is_aliased(alias: str) -> bool:
@@ -945,7 +933,7 @@ class CELErrorSet(CELValue):
         text_format.Parse(text_proto, errorSet)
         return CELErrorSet(errorSet)
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         if not isinstance(other, CELErrorSet):
             return NotImplemented  # pragma: no cover
 
@@ -979,7 +967,7 @@ class CELMessage(CELValue):
     type_name = "celpy.celtypes.MessageType"
 
     def __init__(
-        self, source: message.Message, name_override: Optional[str] = None
+        self, source: message.Message, name_override: str | None = None
     ) -> None:
         self.source = source
         name = (
@@ -997,12 +985,12 @@ class CELMessage(CELValue):
                         repeatedValues.append(repr(v))
                 fieldLiterals.append(f"{desc.name}=[{', '.join(repeatedValues)}]")
             elif isinstance(value, message.Message):
-                fieldLiterals.append(f"{desc.name}={repr(CELValue.from_proto(value))}")
+                fieldLiterals.append(f"{desc.name}={CELValue.from_proto(value)!r}")
             else:
-                fieldLiterals.append(f"{desc.name}={repr(value)}")
+                fieldLiterals.append(f"{desc.name}={value!r}")
         self.literal = f"{name}({', '.join(fieldLiterals)})"
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         if not isinstance(other, CELMessage):
             return NotImplemented  # pragma: no cover
         return self.source == other.source
@@ -1034,7 +1022,7 @@ class Scenario:
             self.given("disable_check parameter is True")
         for type_env in source.type_env:
             self.given(f'type_env parameter "{type_env.name}" is {CELType(type_env)}')
-        for key in source.bindings.keys():
+        for key in source.bindings:
             self.given(
                 f'bindings parameter "{key}" is {CELExprValue(source.bindings[key])}'
             )

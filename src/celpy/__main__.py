@@ -23,17 +23,17 @@ It also offers an interactive REPL.
 import argparse
 import ast
 import cmd
-from collections.abc import Callable
 import datetime
 import json
 import logging
 import logging.config
 import os
-from pathlib import Path
 import re
 import stat as os_stat
 import sys
-from typing import Any, Dict, List, Optional, Tuple, Union, cast
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any, cast
 
 try:
     import tomllib  # type: ignore [import-not-found, unused-ignore]
@@ -51,7 +51,7 @@ logger = logging.getLogger("celpy")
 # For argument parsing purposes.
 # Note the reliance on `ast.literal_eval` for ListType and MapType conversions.
 # Other types convert strings directly. These types need some help.
-CLI_ARG_TYPES: Dict[str, Annotation] = {
+CLI_ARG_TYPES: dict[str, Annotation] = {
     "int": celtypes.IntType,
     "uint": celtypes.UintType,
     "double": celtypes.DoubleType,
@@ -80,7 +80,7 @@ CLI_ARG_TYPES: Dict[str, Annotation] = {
 }
 
 
-def arg_type_value(text: str) -> Tuple[str, Annotation, celtypes.Value]:
+def arg_type_value(text: str) -> tuple[str, Annotation, celtypes.Value]:
     """
     Decompose ``-a name:type=value`` argument into a useful triple.
 
@@ -145,7 +145,7 @@ def arg_type_value(text: str) -> Tuple[str, Annotation, celtypes.Value]:
     return name, type_definition, value
 
 
-def get_options(argv: Optional[List[str]] = None) -> argparse.Namespace:
+def get_options(argv: list[str] | None = None) -> argparse.Namespace:
     """Parses command-line arguments."""
     parser = argparse.ArgumentParser(prog="celpy", description="Pure Python CEL")
     parser.add_argument("-v", "--verbose", default=0, action="count")
@@ -236,7 +236,7 @@ def get_options(argv: Optional[List[str]] = None) -> argparse.Namespace:
     return options
 
 
-def stat(path: Union[Path, str]) -> Optional[celtypes.MapType]:
+def stat(path: Path | str) -> celtypes.MapType | None:
     """This function is added to the CLI to permit file-system interrogation."""
     try:
         status = Path(path).stat()
@@ -332,19 +332,19 @@ class CEL_REPL(cmd.Cmd):
 
     def preloop(self) -> None:
         self.env = Environment()
-        self.state: Dict[str, celtypes.Value] = {}
+        self.state: dict[str, celtypes.Value] = {}
 
     def do_set(self, args: str) -> bool:
         """Set variable expression
 
         Evaluates the expression, saves the result as the given variable in the current activation.
         """
-        name, space, args = args.partition(" ")
+        name, _, args = args.partition(" ")
         try:
             value: celtypes.Value = self.cel_eval(args)
             print(value)
             self.state[name] = value
-        except Exception as ex:
+        except Exception as ex:  # noqa: BLE001
             self.logger.error(ex)
         return False
 
@@ -366,14 +366,14 @@ class CEL_REPL(cmd.Cmd):
         try:
             value = self.cel_eval(args)
             print(value)
-        except Exception as ex:
+        except Exception as ex:  # noqa: BLE001
             self.logger.error(ex)
 
 
 def process_json_doc(
     display: Callable[[Result], None],
     prgm: Runner,
-    activation: Dict[str, Any],
+    activation: dict[str, Any],
     variable: str,
     document: str,
     boolean_to_status: bool = False,
@@ -405,7 +405,7 @@ def process_json_doc(
         return 3
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     """
     Given options from the command-line, execute the CEL expression.
 
@@ -447,7 +447,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     if options.arg:
         logger.info("Args: %r", options.arg)
 
-    annotations: Optional[Dict[str, Annotation]]
+    annotations: dict[str, Annotation] | None
     if options.arg:
         annotations = {name: type for name, type, value in options.arg}
     else:
@@ -548,7 +548,7 @@ DEFAULT_CONFIG_TOML = """
 
 
 if __name__ == "__main__":  # pragma: no cover
-    config_paths = list(p for p in CONFIG_PATHS if p.exists())
+    config_paths = list(p for p in CONFIG_PATHS if p.exists())  # noqa: C400
     config_toml = config_paths[0].read_text() if config_paths else DEFAULT_CONFIG_TOML
     log_config = tomllib.loads(config_toml)
     if "logging" in log_config:

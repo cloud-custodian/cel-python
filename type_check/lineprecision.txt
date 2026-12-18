@@ -1,16 +1,16 @@
 Name               Lines  Precise  Imprecise  Any  Empty  Unanalyzed
 --------------------------------------------------------------------
 celpy                357       79         12    4    262           0
-celpy.__main__       560      242         16   65    237           0
-celpy.adapter        163       34          3    9    111           6
-celpy.c7nlib        1663      343         17  152   1151           0
-celpy.celparser      411      139         67   22    183           0
-celpy.celtypes      1500      396         15  238    813          38
-celpy.evaluation    3876     1129        255  244   2230          18
-gherkinize          1216      573         16  100    511          16
-refresh_spec          75       31          0    1     43           0
-test_gherkinize     6094     5255        144   97    598           0
+celpy.__main__       560      241         14   68    237           0
+celpy.adapter        161       32          3    9    111           6
+celpy.c7nlib        1663      343         18  152   1150           0
+celpy.celparser      415      141         68   20    186           0
+celpy.celtypes      1489      444         15  190    803          37
+celpy.evaluation    3852     1131        255  240   2214          12
+gherkinize          1204      589         16   79    504          16
+refresh_spec          73       30          0    1     42           0
+test_gherkinize     6092     5255        144   97    596           0
 test_issue_141        19        4          0    0     15           0
-test_refresh_spec    120       57          2   12     49           0
+test_refresh_spec    119       57          2   12     48           0
 xlate                  0        0          0    0      0           0
-xlate.c7n_to_cel    1736      394        104  134   1098           6
+xlate.c7n_to_cel    1735      394        104  134   1097           6

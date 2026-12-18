@@ -48,7 +48,7 @@ import json  # noqa: F401
 import logging
 import sys
 from textwrap import indent
-from typing import Any, Dict, Optional, Type, cast
+from typing import Any, cast
 
 import lark
 
@@ -106,7 +106,7 @@ class Runner(abc.ABC):
         self,
         environment: "Environment",
         ast: lark.Tree,
-        functions: Optional[Dict[str, CELFunction]] = None,
+        functions: dict[str, CELFunction] | None = None,
     ) -> None:
         """
         Initialize this ``Runner`` with a given AST.
@@ -183,7 +183,7 @@ class CompiledRunner(Runner):
         self,
         environment: "Environment",
         ast: TranspilerTree,
-        functions: Optional[Dict[str, CELFunction]] = None,
+        functions: dict[str, CELFunction] | None = None,
     ) -> None:
         """
         Transpile to Python, and use :py:func:`compile` to create a code object.
@@ -209,8 +209,8 @@ class CompiledRunner(Runner):
 class Int32Value(celpy.celtypes.IntType):
     """A wrapper for int32 values."""
 
-    def __new__(
-        cls: Type["Int32Value"],
+    def __new__(  # noqa: PYI034
+        cls: type["Int32Value"],
         value: Any = 0,
     ) -> "Int32Value":
         """TODO: Check range. This seems to matter for protobuf."""
@@ -282,9 +282,9 @@ class Environment:
 
     def __init__(
         self,
-        package: Optional[str] = None,
-        annotations: Optional[Dict[str, Annotation]] = None,
-        runner_class: Optional[Type[Runner]] = None,
+        package: str | None = None,
+        annotations: dict[str, Annotation] | None = None,
+        runner_class: type[Runner] | None = None,
     ) -> None:
         """
         Create a new environment.
@@ -304,10 +304,10 @@ class Environment:
         """
         sys.setrecursionlimit(2500)
         self.logger = logging.getLogger(f"celpy.{self.__class__.__name__}")
-        self.package: Optional[str] = package
-        self.annotations: Dict[str, Annotation] = annotations or {}
+        self.package: str | None = package
+        self.annotations: dict[str, Annotation] = annotations or {}
         self.logger.debug("Type Annotations %r", self.annotations)
-        self.runner_class: Type[Runner] = runner_class or InterpretedRunner
+        self.runner_class: type[Runner] = runner_class or InterpretedRunner
         self.cel_parser = CELParser(tree_class=self.runner_class.tree_node_class)
         self.runnable: Runner
 
@@ -338,7 +338,7 @@ class Environment:
         return ast
 
     def program(
-        self, expr: lark.Tree, functions: Optional[Dict[str, CELFunction]] = None
+        self, expr: lark.Tree, functions: dict[str, CELFunction] | None = None
     ) -> Runner:
         """
         Transforms the AST into an executable :py:class:`Runner` object.

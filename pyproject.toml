@@ -140,8 +140,8 @@ commands = [["behave", "--tags=@conformance", "--tags=@wip", "-D", "runner='comp
 [tool.tox.env.lint]
 description = "check types, formatting, and best practices"
 commands = [
-    ["mypy", "--lineprecision-report", "type_check", "--strict", "--disable-error-code", "type-arg", "--show-error-codes", "src", "tools"],
-    ["ruff", "check", "src", "tools"],
+    ["mypy", "--lineprecision-report", "type_check", "--strict", "--disable-error-code", "type-arg", "--show-error-codes", "--python-version", "3.10", "src", "tools"],
+    ["ruff", "check", "--target-version", "py310", "src", "tools"],
     ["ruff", "format", "--diff", "src", "tools"]
 ]
 

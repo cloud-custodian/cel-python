@@ -17,50 +17,48 @@
 Test the gherkinize.py tool to convert textproto to Gherkin.
 """
 
-from argparse import Namespace
 import datetime
+from argparse import Namespace
 from pathlib import Path
 from textwrap import dedent
+from unittest.mock import Mock, call, sentinel
 
-from unittest.mock import Mock, sentinel, call
+import gherkinize
 import pytest
-
-from google.protobuf import any_pb2, struct_pb2, message
+from cel.expr import checked_pb2, eval_pb2, value_pb2
 from cel.expr.conformance.proto2 import test_all_types_pb2 as proto2_test_all_types
 from cel.expr.conformance.proto3 import test_all_types_pb2 as proto3_test_all_types
 from cel.expr.conformance.test import simple_pb2
-from cel.expr import value_pb2, checked_pb2, eval_pb2
-
-import gherkinize
 from gherkinize import (
-    CELValue,
+    AnyWrapper,
     CELBool,
     CELBytes,
-    CELErrorSet,
-    CELInt,
     CELDouble,
     CELDuration,
+    CELErrorSet,
+    CELExprValue,
+    CELInt,
     CELList,
     CELMap,
-    CELNull,
-    CELString,
-    CELUint,
-    CELType,
-    CELExprValue,
-    CELPrimitive,
-    CELTimestamp,
-    CELStatus,
     CELMessage,
-    AnyWrapper,
-    Result,
+    CELNull,
+    CELPrimitive,
+    CELStatus,
+    CELString,
+    CELTimestamp,
+    CELType,
+    CELUint,
+    CELValue,
     Config,
     Feature,
-    Section,
+    Result,
     Scenario,
+    Section,
     WriteGherkin,
     WriteSummary,
     main,
 )
+from google.protobuf import any_pb2, message, struct_pb2
 
 
 def test_config(tmp_path: Path) -> None:
@@ -6060,7 +6058,7 @@ def test_write_gherkin_stdout(
     options = Namespace(output=None)
     wg = WriteGherkin(options)
     wg.write_to_file(empty_feature)
-    out, err = capsys.readouterr()
+    out, _ = capsys.readouterr()
     assert out.splitlines()[:2] == [
         "@conformance",
         "Feature: mock_feature",

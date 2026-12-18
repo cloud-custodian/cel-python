@@ -48,14 +48,15 @@ There are three explicit limitations here.
 import collections
 import logging
 import re
-from typing import Any, Callable, DefaultDict, Dict, List, Optional, Tuple, Union, cast
+from collections.abc import Callable
+from typing import Any, cast
 
 import yaml
 
 logger = logging.getLogger(__name__)
 
 
-JSON = Union[Dict[str, Any], List[Any], float, int, str, bool, None]
+JSON = dict[str, Any] | list[Any] | float | int | str | bool | None
 
 
 class C7N_Rewriter:
@@ -74,7 +75,7 @@ class C7N_Rewriter:
     c7n = "C7N"
 
     @staticmethod
-    def q(text: Optional[str], quote: str = '"') -> str:
+    def q(text: str | None, quote: str = '"') -> str:
         """Force specific quotes on CEL literals."""
         if text is None:
             return f"{quote}{quote}"
@@ -83,7 +84,7 @@ class C7N_Rewriter:
         return f"{quote}{text}{quote}"
 
     @staticmethod
-    def key_to_cel(operation_key: str, context: Optional[str] = None) -> str:
+    def key_to_cel(operation_key: str, context: str | None = None) -> str:
         """
         Convert simple key: clause to CEL or key: tag:Name clause to CEL.
 
@@ -122,14 +123,14 @@ class C7N_Rewriter:
                 f"[{C7N_Rewriter.q(n)}]" for n in names[1:]
             )
         elif operation_key.startswith("tag:"):
-            prefix, _, name = operation_key.partition(":")
+            _prefix, _, name = operation_key.partition(":")
             key = f'{key_context}["Tags"].filter(x, x["Key"] == {C7N_Rewriter.q(name)})[0]["Value"]'
         else:
             key = f"{key_context}[{C7N_Rewriter.q(operation_key)}]"
         return key
 
     # Transformations from C7N ``op:`` to CEL.
-    atomic_op_map = {
+    atomic_op_map = {  # noqa: RUF012
         "eq": "{0} == {1}",
         "equal": "{0} == {1}",
         "ne": "{0} != {1}",
@@ -156,12 +157,12 @@ class C7N_Rewriter:
     }
 
     @staticmethod
-    def age_to_duration(age: Union[float, str]) -> str:
+    def age_to_duration(age: float | str) -> str:
         """Ages are days. We convert to seconds and then create a duration string."""
         return C7N_Rewriter.seconds_to_duration(float(age) * 24 * 60 * 60)
 
     @staticmethod
-    def seconds_to_duration(period: Union[float, str]) -> str:
+    def seconds_to_duration(period: float | str) -> str:
         """Integer periods are seconds."""
         seconds = int(float(period))
         units = [(24 * 60 * 60, "d"), (60 * 60, "h"), (60, "m"), (1, "s")]
@@ -175,50 +176,46 @@ class C7N_Rewriter:
 
     @staticmethod
     def value_to_cel(
-        key: str, op: str, value: Optional[str], value_type: Optional[str] = None
+        key: str, op: str, value: str | None, value_type: str | None = None
     ) -> str:
         """
         Convert simple ``value: v, op: op``, and ``value_type: vt`` clauses to CEL.
         """
-        type_value_map: Dict[str, Callable[[str, str], Tuple[str, str]]] = {
+        type_value_map: dict[str, Callable[[str, str], tuple[str, str]]] = {
             "age": lambda sentinel, value: (
-                "timestamp({})".format(value),
-                "{} - duration({})".format(
-                    C7N_Rewriter.now, C7N_Rewriter.age_to_duration(sentinel)
-                ),
+                f"timestamp({value})",
+                f"{C7N_Rewriter.now} - duration({C7N_Rewriter.age_to_duration(sentinel)})",
             ),
-            "integer": lambda sentinel, value: (sentinel, "int({})".format(value)),
+            "integer": lambda sentinel, value: (sentinel, f"int({value})"),
             "expiration": lambda sentinel, value: (
-                "{} + duration({})".format(
-                    C7N_Rewriter.now, C7N_Rewriter.age_to_duration(sentinel)
-                ),
-                "timestamp({})".format(value),
+                f"{C7N_Rewriter.now} + duration({C7N_Rewriter.age_to_duration(sentinel)})",
+                f"timestamp({value})",
             ),
             "normalize": lambda sentinel, value: (
                 sentinel,
-                "normalize({})".format(value),
+                f"normalize({value})",
             ),
-            "size": lambda sentinel, value: (sentinel, "size({})".format(value)),
+            "size": lambda sentinel, value: (sentinel, f"size({value})"),
             "cidr": lambda sentinel, value: (
-                "parse_cidr({})".format(sentinel),
-                "parse_cidr({})".format(value),
+                f"parse_cidr({sentinel})",
+                f"parse_cidr({value})",
             ),
             "cidr_size": lambda sentinel, value: (
                 sentinel,
-                "size_parse_cidr({})".format(value),
+                f"size_parse_cidr({value})",
             ),
             "swap": lambda sentinel, value: (value, sentinel),
             "unique_size": lambda sentinel, value: (
                 sentinel,
-                "unique_size({})".format(value),
+                f"unique_size({value})",
             ),
             "date": lambda sentinel, value: (
-                "timestamp({})".format(sentinel),
-                "timestamp({})".format(value),
+                f"timestamp({sentinel})",
+                f"timestamp({value})",
             ),
             "version": lambda sentinel, value: (
-                "version({})".format(sentinel),
-                "version({})".format(value),
+                f"version({sentinel})",
+                f"version({value})",
             ),
             # expr -- seems to be used only in value_from clauses
             # resource_count -- no examples; it's not clear how this is different from size()
@@ -261,9 +258,9 @@ class C7N_Rewriter:
     @staticmethod
     def value_from_to_cel(
         key: str,
-        op: Optional[str],
-        value_from: Dict[str, Any],
-        value_type: Optional[str] = None,
+        op: str | None,
+        value_from: dict[str, Any],
+        value_type: str | None = None,
     ) -> str:
         """
         Convert ``value_from: ...``,  ``op: op`` clauses to CEL.
@@ -352,7 +349,7 @@ class C7N_Rewriter:
         return filter_op_map[cast(str, op)].format(key, cel_value)
 
     @staticmethod
-    def type_value_rewrite(resource: str, operation: Dict[str, Any]) -> str:
+    def type_value_rewrite(resource: str, operation: dict[str, Any]) -> str:
         """
         Transform one atomic ``type: value`` clause.
 
@@ -370,7 +367,7 @@ class C7N_Rewriter:
         if "key" not in operation:
             # The {"tag:...": "absent"} case?
             if len(operation.items()) == 1:
-                key = list(operation)[0]
+                key = next(iter(operation))
                 value = operation[key]
                 operation = {"key": key, "value": value}
             else:
@@ -411,7 +408,7 @@ class C7N_Rewriter:
             raise ValueError(f"Missing value/value_type in {operation}")
 
     @staticmethod
-    def type_marked_for_op_rewrite(resource: str, c7n_filter: Dict[str, Any]) -> str:
+    def type_marked_for_op_rewrite(resource: str, c7n_filter: dict[str, Any]) -> str:
         """
         Transform::
 
@@ -456,13 +453,13 @@ class C7N_Rewriter:
 
         clauses = [
             f"{key}.marked_key({C7N_Rewriter.q(tag)}).action == {C7N_Rewriter.q(op)}",
-            f'{C7N_Rewriter.now} >= {key}.marked_key("{tag}").action_date '
+            f'{C7N_Rewriter.now} >= {key}.marked_key("{tag}").action_date '  # noqa: ISC004
             f'- duration("{skew}d{skew_hours}h")',
         ]
         return " && ".join(filter(None, clauses))
 
     @staticmethod
-    def type_image_age_rewrite(resource: str, c7n_filter: Dict[str, Any]) -> str:
+    def type_image_age_rewrite(resource: str, c7n_filter: dict[str, Any]) -> str:
         """
         Transform::
 
@@ -485,7 +482,7 @@ class C7N_Rewriter:
         return C7N_Rewriter.atomic_op_map[op].format(key, cel_value)
 
     @staticmethod
-    def type_image_rewrite(resource: str, c7n_filter: Dict[str, Any]) -> str:
+    def type_image_rewrite(resource: str, c7n_filter: dict[str, Any]) -> str:
         """
         Transform::
 
@@ -520,7 +517,7 @@ class C7N_Rewriter:
         return C7N_Rewriter.atomic_op_map[op].format(key, cel_value)
 
     @staticmethod
-    def type_event_rewrite(resource: str, c7n_filter: Dict[str, Any]) -> str:
+    def type_event_rewrite(resource: str, c7n_filter: dict[str, Any]) -> str:
         """
         Transform::
 
@@ -544,7 +541,7 @@ class C7N_Rewriter:
         )
 
     @staticmethod
-    def type_metrics_rewrite(resource: str, c7n_filter: Dict[str, Any]) -> str:
+    def type_metrics_rewrite(resource: str, c7n_filter: dict[str, Any]) -> str:
         """
         Transform::
 
@@ -671,7 +668,7 @@ class C7N_Rewriter:
             )
 
     @staticmethod
-    def type_age_rewrite(resource: str, c7n_filter: Dict[str, Any]) -> str:
+    def type_age_rewrite(resource: str, c7n_filter: dict[str, Any]) -> str:
         """
         Transform::
 
@@ -706,7 +703,7 @@ class C7N_Rewriter:
         )
 
     @staticmethod
-    def type_security_group_rewrite(resource: str, c7n_filter: Dict[str, Any]) -> str:
+    def type_security_group_rewrite(resource: str, c7n_filter: dict[str, Any]) -> str:
         """
         Transform::
 
@@ -791,7 +788,7 @@ class C7N_Rewriter:
         return f"{attr}.exists(sg, {exists_expr})"
 
     @staticmethod
-    def type_subnet_rewrite(resource: str, c7n_filter: Dict[str, Any]) -> str:
+    def type_subnet_rewrite(resource: str, c7n_filter: dict[str, Any]) -> str:
         """
         Transform::
 
@@ -831,7 +828,7 @@ class C7N_Rewriter:
         )
 
     @staticmethod
-    def type_flow_log_rewrite(resource: str, c7n_filter: Dict[str, Any]) -> str:
+    def type_flow_log_rewrite(resource: str, c7n_filter: dict[str, Any]) -> str:
         """
         Transform::
 
@@ -930,7 +927,7 @@ class C7N_Rewriter:
         return " && ".join(enabled + details)
 
     @staticmethod
-    def type_tag_count_rewrite(resource: str, c7n_filter: Dict[str, Any]) -> str:
+    def type_tag_count_rewrite(resource: str, c7n_filter: dict[str, Any]) -> str:
         """
         Transform::
 
@@ -952,7 +949,7 @@ class C7N_Rewriter:
         )
 
     @staticmethod
-    def type_vpc_rewrite(resource: str, c7n_filter: Dict[str, Any]) -> str:
+    def type_vpc_rewrite(resource: str, c7n_filter: dict[str, Any]) -> str:
         """
         Transform::
 
@@ -1021,7 +1018,7 @@ class C7N_Rewriter:
             )  # pragma: no cover
 
     @staticmethod
-    def type_credential_rewrite(resource: str, c7n_filter: Dict[str, Any]) -> str:
+    def type_credential_rewrite(resource: str, c7n_filter: dict[str, Any]) -> str:
         """
         Transform::
 
@@ -1051,7 +1048,7 @@ class C7N_Rewriter:
         )
 
     @staticmethod
-    def type_kms_alias_rewrite(resource: str, c7n_filter: Dict[str, Any]) -> str:
+    def type_kms_alias_rewrite(resource: str, c7n_filter: dict[str, Any]) -> str:
         """
         Transform::
 
@@ -1078,7 +1075,7 @@ class C7N_Rewriter:
         )
 
     @staticmethod
-    def type_kms_key_rewrite(resource: str, c7n_filter: Dict[str, Any]) -> str:
+    def type_kms_key_rewrite(resource: str, c7n_filter: dict[str, Any]) -> str:
         """
         Transform::
 
@@ -1128,7 +1125,7 @@ class C7N_Rewriter:
             )
 
     @staticmethod
-    def onhour_rewrite(resource: str, c7n_filter: Dict[str, Any]) -> str:
+    def onhour_rewrite(resource: str, c7n_filter: dict[str, Any]) -> str:
         """Transform onhour: expressions"""
         return C7N_Rewriter.schedule_rewrite(
             value_label="on",
@@ -1139,7 +1136,7 @@ class C7N_Rewriter:
         )
 
     @staticmethod
-    def offhour_rewrite(resource: str, c7n_filter: Dict[str, Any]) -> str:
+    def offhour_rewrite(resource: str, c7n_filter: dict[str, Any]) -> str:
         """Transform offhour: expressions"""
         return C7N_Rewriter.schedule_rewrite(
             value_label="off",
@@ -1155,7 +1152,7 @@ class C7N_Rewriter:
         target_day: int,
         default_hour: int,
         resource: str,
-        c7n_filter: Dict[str, Any],
+        c7n_filter: dict[str, Any],
     ) -> str:
         """
         Transform::
@@ -1240,7 +1237,7 @@ class C7N_Rewriter:
             )
 
     @staticmethod
-    def cross_account_rewrite(resource: str, c7n_filter: Dict[str, Any]) -> str:
+    def cross_account_rewrite(resource: str, c7n_filter: dict[str, Any]) -> str:
         """
         Transform::
 
@@ -1341,7 +1338,7 @@ class C7N_Rewriter:
             exclude = f".filter(acct, ! acct in {whitelist})"
         else:
             exclude = ""
-        for k in c7n_filter:
+        for k in c7n_filter:  # noqa: PLC0206
             if k.startswith("whitelist_") and k != "whitelist_from":
                 logger.error("Not handled well %s: %s", k, c7n_filter[k])
                 values = ", ".join(f'"{item}"' for item in c7n_filter[k])
@@ -1349,7 +1346,7 @@ class C7N_Rewriter:
         return f"size({attr}{exclude}) > 0"
 
     @staticmethod
-    def used_rewrite(resource: str, c7n_filter: Dict[str, Any]) -> str:
+    def used_rewrite(resource: str, c7n_filter: dict[str, Any]) -> str:
         """
         From::
 
@@ -1415,7 +1412,7 @@ class C7N_Rewriter:
         return f"{prefix}{attr}"
 
     @staticmethod
-    def unused_rewrite(resource: str, c7n_filter: Dict[str, Any]) -> str:
+    def unused_rewrite(resource: str, c7n_filter: dict[str, Any]) -> str:
         """
         From::
 
@@ -1433,7 +1430,7 @@ class C7N_Rewriter:
         return C7N_Rewriter.used_rewrite(resource, reversed_filter)
 
     @staticmethod
-    def is_logging_rewrite(resource: str, c7n_filter: Dict[str, Any]) -> str:
+    def is_logging_rewrite(resource: str, c7n_filter: dict[str, Any]) -> str:
         """
         From::
 
@@ -1460,7 +1457,7 @@ class C7N_Rewriter:
             )
 
     @staticmethod
-    def is_not_logging_rewrite(resource: str, c7n_filter: Dict[str, Any]) -> str:
+    def is_not_logging_rewrite(resource: str, c7n_filter: dict[str, Any]) -> str:
         """
         From::
 
@@ -1476,7 +1473,7 @@ class C7N_Rewriter:
         return f"! {positive}"
 
     @staticmethod
-    def health_event_rewrite(resource: str, c7n_filter: Dict[str, Any]) -> str:
+    def health_event_rewrite(resource: str, c7n_filter: dict[str, Any]) -> str:
         """
         From::
 
@@ -1496,7 +1493,7 @@ class C7N_Rewriter:
         return f"size(resource.get_health_events([{quoted_statuses}])) > 0"
 
     @staticmethod
-    def shield_enabled_rewrite(resource: str, c7n_filter: Dict[str, Any]) -> str:
+    def shield_enabled_rewrite(resource: str, c7n_filter: dict[str, Any]) -> str:
         """
         From::
 
@@ -1520,7 +1517,7 @@ class C7N_Rewriter:
             return f"{state_text}resource.shield_protection()"
 
     @staticmethod
-    def waf_enabled_rewrite(resource: str, c7n_filter: Dict[str, Any]) -> str:
+    def waf_enabled_rewrite(resource: str, c7n_filter: dict[str, Any]) -> str:
         """
         From::
 
@@ -1540,7 +1537,7 @@ class C7N_Rewriter:
         return f'{state_text}resource.web_acls().contains("{acl}")'
 
     @staticmethod
-    def network_location_rewrite(resource: str, c7n_filter: Dict[str, Any]) -> str:
+    def network_location_rewrite(resource: str, c7n_filter: dict[str, Any]) -> str:
         """
         From::
 
@@ -1587,23 +1584,25 @@ class C7N_Rewriter:
         ..  todo:: Handle non-default match mapping to "==" or "!=" tests.
         """
         # Build the ignore condition
-        ignore_attributes: DefaultDict[str, List[str]] = collections.defaultdict(list)
+        ignore_attributes: collections.defaultdict[str, list[str]] = (
+            collections.defaultdict(list)
+        )
         for key_value in c7n_filter.get("ignore", []):
             for key, value in key_value.items():
                 if key.startswith("tag:"):
-                    pre, _, name = key.partition(":")
+                    _pre, _, name = key.partition(":")
                     key = f'Tags["{name}"]'
                 ignore_attributes[key].append(value)
-        ignore: List[str] = [
+        ignore: list[str] = [
             f"[{', '.join(C7N_Rewriter.q(v) for v in value_list)}].contains(resource.{key})"
             for key, value_list in ignore_attributes.items()
         ]
         # Build the compare and max-card condition(s)
-        max_card: List[str] = []
-        compare: List[str] = []
+        max_card: list[str] = []
+        compare: list[str] = []
         compare_key = c7n_filter.get("key", "")
         if compare_key.startswith("tag:"):
-            pre, _, name = compare_key.partition(":")
+            _pre, _, name = compare_key.partition(":")
             compare_key = f'Tags["{name}"]'
         max_cardinality = c7n_filter.get("max-cardinality")
         if "security-group" in c7n_filter.get("compare", []):
@@ -1631,7 +1630,7 @@ class C7N_Rewriter:
         return " && ".join(filter(None, clauses))
 
     @staticmethod
-    def primitive(resource: str, c7n_filter: Union[Dict[str, Any], str]) -> str:
+    def primitive(resource: str, c7n_filter: dict[str, Any] | str) -> str:
         """
         Rewrite the primitive clauses, based on "type:" value.
         """
@@ -1679,7 +1678,7 @@ class C7N_Rewriter:
 
     @staticmethod
     def logical_connector(
-        resource: str, c7n_filter: Dict[str, Any], level: int = 0
+        resource: str, c7n_filter: dict[str, Any], level: int = 0
     ) -> str:
         """
         Handle `not`, `or`, and `and`. A simple list is an implicit "and".
@@ -1722,7 +1721,7 @@ class C7N_Rewriter:
             )
             return f"({details})" if level > 1 else details
         else:
-            raise ValueError("Unexpected logic structure for {filter!r}")
+            raise ValueError("unexpected logic structure for {filter!r}")  # noqa: TRY004
 
     @staticmethod
     def c7n_rewrite(document: str) -> str:

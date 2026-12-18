@@ -286,13 +286,14 @@ import os.path
 import sys
 import urllib.request
 import zlib
+from collections.abc import Callable, Iterator
 from contextlib import closing
-from packaging.version import Version
 from types import TracebackType
-from typing import Any, Callable, Dict, Iterator, List, Optional, Type, Union, cast
+from typing import Any, cast
 
-from pendulum import parse as parse_date
 import jmespath  # type: ignore [import-untyped]
+from packaging.version import Version
+from pendulum import parse as parse_date
 
 from celpy import InterpretedRunner, celtypes
 from celpy.adapter import json_to_cel
@@ -325,13 +326,12 @@ class C7NContext:
 
     def __exit__(
         self,
-        exc_type: Optional[Type[BaseException]],
-        exc_value: Optional[BaseException],
-        traceback: Optional[TracebackType],
+        exc_type: type[BaseException] | None,
+        exc_value: BaseException | None,
+        traceback: TracebackType | None,
     ) -> None:
         global C7N
         C7N = cast("C7NContext", None)
-        return
 
 
 # An object used for access to the C7N filter.
@@ -430,11 +430,11 @@ class IPv4Network(ipaddress.IPv4Network):
             return False
         if isinstance(other, ipaddress._BaseNetwork):
             return self.supernet_of(other)  # type: ignore[no-untyped-call]
-        return super(IPv4Network, self).__contains__(other)
+        return super().__contains__(other)
 
     contains = __contains__
 
-    if sys.version_info.major == 3 and sys.version_info.minor <= 6:  # pragma: no cover
+    if sys.version_info.major == 3 and sys.version_info.minor <= 6:  # pragma: no cover  # noqa: YTT204
 
         @staticmethod
         def _is_subnet_of(a, b):  # type: ignore[no-untyped-def]
@@ -456,8 +456,8 @@ class IPv4Network(ipaddress.IPv4Network):
             return self._is_subnet_of(other, self)  # type: ignore[no-untyped-call]
 
 
-CIDR = Union[None, IPv4Network, ipaddress.IPv4Address]
-CIDR_Class = Union[Type[IPv4Network], Callable[..., ipaddress.IPv4Address]]
+CIDR = IPv4Network | ipaddress.IPv4Address | None
+CIDR_Class = type[IPv4Network] | Callable[..., ipaddress.IPv4Address]
 
 
 def parse_cidr(value: str) -> CIDR:
@@ -481,7 +481,7 @@ def parse_cidr(value: str) -> CIDR:
 
 def size_parse_cidr(
     value: celtypes.StringType,
-) -> Optional[celtypes.IntType]:
+) -> celtypes.IntType | None:
     """CIDR prefixlen value"""
     cidr = parse_cidr(value)
     if cidr and isinstance(cidr, IPv4Network):
@@ -500,7 +500,7 @@ class ComparableVersion(Version):
 
     def __eq__(self, other: object) -> bool:
         try:
-            return super(ComparableVersion, self).__eq__(other)
+            return super().__eq__(other)
         except TypeError:  # pragma: no cover
             return False
 
@@ -571,7 +571,7 @@ def parse_text(
 
 def value_from(
     url: celtypes.StringType,
-    format: Optional[celtypes.StringType] = None,
+    format: celtypes.StringType | None = None,
 ) -> celtypes.Value:
     """
     Read values from a URL.
@@ -791,8 +791,8 @@ def get_metrics(
     )
     return json_to_cel(
         [
-            cast(Dict[str, celtypes.Value], item).get(request["Statistic"])
-            for item in cast(List[celtypes.Value], raw_metrics)
+            cast(dict[str, celtypes.Value], item).get(request["Statistic"])
+            for item in cast(list[celtypes.Value], raw_metrics)
         ]
     )
 
@@ -820,7 +820,7 @@ def get_raw_health_events(request: celtypes.MapType) -> celtypes.Value:
 
 
 def get_health_events(
-    resource: celtypes.MapType, statuses: Optional[List[celtypes.Value]] = None
+    resource: celtypes.MapType, statuses: list[celtypes.Value] | None = None
 ) -> celtypes.Value:
     """
     Reach into C7N and make a health-event request using the current C7N filter.
@@ -998,7 +998,7 @@ def flow_logs(
     client = C7N.filter.manager.session_factory().client("ec2")
     logs = client.describe_flow_logs().get("FlowLogs", ())
     dimension = C7N.filter.manager.get_model().dimension
-    resource_map: Dict[str, List[Dict[str, Any]]] = {}
+    resource_map: dict[str, list[dict[str, Any]]] = {}
     for fl in logs:
         resource_map.setdefault(fl["ResourceId"], []).append(fl)
     if resource.get(dimension) in resource_map:
@@ -1379,7 +1379,7 @@ def all_launch_configuration_names() -> celtypes.Value:
     See :py:class:`c7n.resources.asg.UnusedLaunchConfig`
     """
     asgs = C7N.filter.manager.get_resource_manager("asg").resources()
-    used = set(
+    used = set(  # noqa: C403
         [
             a.get("LaunchConfigurationName", a["AutoScalingGroupName"])
             for a in asgs
@@ -1414,7 +1414,9 @@ def all_dbsubenet_groups() -> celtypes.Value:
     See :py:class:`c7n.resources.rds.UnusedRDSSubnetGroup`
     """
     rds = C7N.filter.manager.get_resource_manager("rds").resources()
-    used = set([r.get("DBSubnetGroupName", r["DBInstanceIdentifier"]) for r in rds])
+    used = set(  # noqa: C401
+        r.get("DBSubnetGroupName", r["DBInstanceIdentifier"]) for r in rds
+    )
     return json_to_cel(list(used))
 
 
@@ -1449,7 +1451,7 @@ def get_load_balancer(resource: celtypes.MapType) -> celtypes.Value:
     :py:class:`c7n.resources.appelb.IsLoggingFilter`.
     """
 
-    def parse_attribute_value(v: str) -> Union[int, bool, str]:
+    def parse_attribute_value(v: str) -> int | bool | str:
         """Lightweight JSON atomic value convertion to native Python."""
         if v.isdigit():
             return int(v)
@@ -1465,7 +1467,7 @@ def get_load_balancer(resource: celtypes.MapType) -> celtypes.Value:
     )
     # print(results)
     return json_to_cel(
-        dict(
+        dict(  # noqa: C402
             (item["Key"], parse_attribute_value(item["Value"]))
             for item in results["Attributes"]
         )
@@ -1510,7 +1512,7 @@ def web_acls(resource: celtypes.MapType) -> celtypes.Value:
     return json_to_cel(waf_name_id_map)
 
 
-DECLARATIONS: Dict[str, Annotation] = {
+DECLARATIONS: dict[str, Annotation] = {
     "glob": celtypes.FunctionType,
     "difference": celtypes.FunctionType,
     "intersect": celtypes.FunctionType,
@@ -1574,7 +1576,7 @@ DECLARATIONS: Dict[str, Annotation] = {
 
 ExtFunction = Callable[..., celtypes.Value]
 
-FUNCTIONS: Dict[str, ExtFunction] = {
+FUNCTIONS: dict[str, ExtFunction] = {
     f.__name__: cast(ExtFunction, f)
     for f in [
         glob,
@@ -1651,9 +1653,7 @@ class C7N_Interpreted_Runner(InterpretedRunner):
     ..  todo: Refactor to be a mixin to the Runner class hierarchy.
     """
 
-    def evaluate(
-        self, context: Context, filter: Optional[Any] = None
-    ) -> celtypes.Value:
+    def evaluate(self, context: Context, filter: Any | None = None) -> celtypes.Value:
         e = Evaluator(
             ast=self.ast,
             activation=self.new_activation(),

@@ -63,10 +63,10 @@ Example::
 
 import re
 from pathlib import Path
-from typing import Any, List, Optional, cast
+from typing import Any, cast
 
 import lark.visitors
-from lark import Lark, Token, Tree  # noqa: F401
+from lark import Lark, Token, Tree
 from lark.exceptions import LexError, ParseError, UnexpectedCharacters, UnexpectedToken
 
 
@@ -74,7 +74,7 @@ class CELParseError(Exception):
     """A syntax error in the CEL expression."""
 
     def __init__(
-        self, *args: Any, line: Optional[int] = None, column: Optional[int] = None
+        self, *args: Any, line: int | None = None, column: int | None = None
     ) -> None:
         super().__init__(*args)
         self.line = line
@@ -102,7 +102,7 @@ class CELParser:
     syntax error messages.
     """
 
-    CEL_PARSER: Optional[Lark] = None
+    CEL_PARSER: Lark | None = None
 
     def __init__(self, tree_class: type = lark.Tree) -> None:
         if CELParser.CEL_PARSER is None:
@@ -112,7 +112,7 @@ class CELParser:
                 parser="lalr",
                 start="expr",
                 debug=True,
-                g_regex_flags=re.M,
+                g_regex_flags=re.MULTILINE,
                 lexer_callbacks={"IDENT": self.ambiguous_literals},
                 propagate_positions=True,
                 maybe_placeholders=False,
@@ -123,9 +123,7 @@ class CELParser:
     @staticmethod
     def ambiguous_literals(t: Token) -> Token:
         """Resolve a grammar ambiguity between identifiers and literals"""
-        if t.value == "true":
-            return Token("BOOL_LIT", t.value)
-        elif t.value == "false":
+        if t.value == "true" or t.value == "false":
             return Token("BOOL_LIT", t.value)
         return t
 
@@ -143,7 +141,7 @@ class CELParser:
             raise CELParseError(message, *ex.args)
 
     def error_text(
-        self, message: str, line: Optional[int] = None, column: Optional[int] = None
+        self, message: str, line: int | None = None, column: int | None = None
     ) -> str:
         source = self.text.splitlines()[line - 1] if line else self.text
         message = (
@@ -164,7 +162,7 @@ class DumpAST(lark.visitors.Visitor_Recursive):
         return d.stack[0]
 
     def __init__(self) -> None:
-        self.stack: List[str] = []
+        self.stack: list[str] = []
 
     def expr(self, tree: lark.Tree) -> None:
         if len(tree.children) == 1:
@@ -349,15 +347,21 @@ class DumpAST(lark.visitors.Visitor_Recursive):
             self.stack.append("{}")
 
     def exprlist(self, tree: lark.Tree) -> None:
-        items = ", ".join(reversed(list(self.stack.pop() for _ in tree.children)))
+        items = ", ".join(
+            reversed(
+                list(self.stack.pop() for _ in tree.children)  # noqa: C400
+            )
+        )
         self.stack.append(items)
 
     def fieldinits(self, tree: lark.Tree) -> None:
-        names = cast(List[lark.Token], tree.children[::2])
-        values = cast(List[lark.Token], tree.children[1::2])
+        names = cast(list[lark.Token], tree.children[::2])
+        values = cast(list[lark.Token], tree.children[1::2])
         assert len(names) == len(values)
         pairs = reversed(
-            list((n.value, self.stack.pop()) for n, v in zip(names, values))
+            list(  # noqa: C400
+                (n.value, self.stack.pop()) for n, v in zip(names, values)
+            )
         )
         items = ", ".join(f"{n}: {v}" for n, v in pairs)
         self.stack.append(items)
@@ -368,7 +372,7 @@ class DumpAST(lark.visitors.Visitor_Recursive):
         values = tree.children[1::2]
         assert len(keys) == len(values)
         pairs = reversed(
-            list(
+            list(  # noqa: C400
                 {"value": self.stack.pop(), "key": self.stack.pop()}
                 for k, v in zip(keys, values)
             )
