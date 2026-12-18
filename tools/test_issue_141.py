@@ -4,7 +4,7 @@ Tests for Issue #141.
 https://github.com/cloud-custodian/cel-python/issues/141
 """
 
-from gherkinize import Result, CELBool
+from gherkinize import CELBool, Result
 
 
 def test_assumed_value() -> None:

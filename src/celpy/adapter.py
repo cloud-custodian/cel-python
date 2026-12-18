@@ -30,11 +30,11 @@ additional types or extensions to :mod:`celpy.celtypes`.
 import base64
 import datetime
 import json
-from typing import Any, Dict, List, Union, cast
+from typing import Any, cast
 
 from celpy import celtypes
 
-JSON = Union[Dict[str, Any], List[Any], bool, float, int, str, None]
+JSON = dict[str, Any] | list[Any] | bool | float | int | str | None
 
 
 class CELJSONEncoder(json.JSONEncoder):
@@ -49,7 +49,7 @@ class CELJSONEncoder(json.JSONEncoder):
     @staticmethod
     def to_python(
         cel_object: celtypes.Value,
-    ) -> Union[celtypes.Value, List[Any], Dict[Any, Any], bool, str]:
+    ) -> celtypes.Value | list[Any] | dict[Any, Any] | bool | str:
         """Recursive walk through the CEL object, replacing :py:class:`celpy.celtypes.BoolType` with native ``bool`` instances.
         This lets the :py:mod:`json` module correctly represent the obects
         with JSON ``true`` and ``false``.
@@ -60,7 +60,7 @@ class CELJSONEncoder(json.JSONEncoder):
         beast that's not quite a :py:class:`celpy.celtypes.Value` because a few things have been replaced.
         """
         if isinstance(cel_object, celtypes.BoolType):
-            return True if cel_object else False
+            return bool(cel_object)
         elif isinstance(cel_object, (celtypes.IntType, celtypes.UintType)):
             return str(cel_object) if abs(cel_object) > 2**53 - 1 else cel_object
         elif isinstance(cel_object, celtypes.ListType):
@@ -80,9 +80,7 @@ class CELJSONEncoder(json.JSONEncoder):
         return super().encode(CELJSONEncoder.to_python(cel_object))
 
     def default(self, cel_object: celtypes.Value) -> JSON:
-        if isinstance(cel_object, celtypes.TimestampType):
-            return str(cel_object)
-        elif isinstance(cel_object, celtypes.DurationType):
+        if isinstance(cel_object, (celtypes.TimestampType, celtypes.DurationType)):
             return str(cel_object)
         elif isinstance(cel_object, celtypes.BytesType):
             return base64.b64encode(cel_object).decode("ASCII")
@@ -150,9 +148,9 @@ MapType({StringType('hello'): StringType('world')})])
         return celtypes.StringType(document)
     elif document is None:
         return None
-    elif isinstance(document, (tuple, List)):
+    elif isinstance(document, (tuple, list)):
         return celtypes.ListType([json_to_cel(item) for item in document])
-    elif isinstance(document, Dict):
+    elif isinstance(document, dict):
         return celtypes.MapType(
             {json_to_cel(key): json_to_cel(value) for key, value in document.items()}
         )

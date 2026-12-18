@@ -18,11 +18,10 @@ Test the refresh_spec tool.
 """
 
 import subprocess
-from unittest.mock import Mock, call, sentinel, ANY
-
-from pytest import fixture, MonkeyPatch, CaptureFixture, raises
+from unittest.mock import ANY, Mock, call, sentinel
 
 import refresh_spec
+from pytest import CaptureFixture, MonkeyPatch, fixture, raises
 
 
 @fixture
@@ -59,7 +58,7 @@ def test_shell_fail(mock_subprocess_fail: Mock, capsys: CaptureFixture[str]) -> 
     with raises(BaseException) as exc_info:
         refresh_spec.shell("some command")
     assert exc_info.value.args == (sentinel.CODE, sentinel.COMMAND)
-    out, err = capsys.readouterr()
+    out, _ = capsys.readouterr()
     assert out == "Returncode sentinel.CODE from 'some command'\nsentinel.MESSAGE\n"
     assert mock_subprocess_fail.run.mock_calls == [
         call(["some", "command"], cwd=ANY, text=True, check=True, capture_output=True)
@@ -112,7 +111,7 @@ def test_main(mock_subprocess_output: Mock, capsys: CaptureFixture[str]) -> None
             capture_output=True,
         ),
     ]
-    out, err = capsys.readouterr()
+    out, _ = capsys.readouterr()
     assert out.splitlines() == [
         "Fetching tag v1.2.3",
         "pull output",
