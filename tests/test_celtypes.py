@@ -115,6 +115,19 @@ def test_double_type():
     assert DoubleType(MessageType({"value": DoubleType("4.2")})) == DoubleType(4.2)
 
 
+def test_double_division_by_zero():
+    for zero in (DoubleType(0.0), DoubleType(-0.0)):
+        assert math.isnan(zero / DoubleType(0.0))
+        assert math.isnan(0.0 / zero)
+        assert math.isnan(DoubleType("nan") / zero)
+    assert DoubleType(1.0) / DoubleType(0.0) == float("inf")
+    assert DoubleType(-1.0) / DoubleType(0.0) == float("-inf")
+    assert DoubleType(1.0) / DoubleType(-0.0) == float("-inf")
+    assert DoubleType(-1.0) / DoubleType(-0.0) == float("inf")
+    assert DoubleType("-inf") / DoubleType(0.0) == float("-inf")
+    assert -2.0 / DoubleType(0.0) == float("-inf")
+
+
 def test_int_type():
     i_42 = IntType(42)
     i_max = IntType(9223372036854775807)
