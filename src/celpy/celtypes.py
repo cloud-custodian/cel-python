@@ -192,7 +192,7 @@ import operator
 import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from functools import reduce, wraps
-from math import fsum, trunc
+from math import copysign, fsum, inf, isnan, nan, trunc
 from typing import (
     Any,
     ClassVar,
@@ -476,6 +476,29 @@ class BytesType(bytes):
         return BoolType(cast(BytesType, item) in self)  # type: ignore [comparison-overlap]
 
 
+def ieee_divide(dividend: float, divisor: float) -> float:
+    """
+    Divide following IEEE 754, where Python raises :exc:`ZeroDivisionError`.
+
+    A zero or NaN dividend over zero is NaN.
+    Anything else is an infinity with the sign of the operands, including the sign of the zero.
+
+    >>> ieee_divide(0.0, 0.0)
+    nan
+    >>> ieee_divide(-1.0, 0.0)
+    -inf
+    >>> ieee_divide(1.0, -0.0)
+    -inf
+    >>> ieee_divide(3.0, 2.0)
+    1.5
+    """
+    if divisor != 0.0:
+        return dividend / divisor
+    if dividend == 0.0 or isnan(dividend):
+        return nan
+    return copysign(inf, dividend) * copysign(1.0, divisor)
+
+
 class DoubleType(float):
     """
     Native Python permits mixed type comparisons, doing conversions as needed.
@@ -509,10 +532,7 @@ class DoubleType(float):
         )
 
     def __truediv__(self, other: Any) -> "DoubleType":
-        if cast(float, other) == 0.0:
-            return DoubleType("inf")
-        else:
-            return DoubleType(super().__truediv__(other))
+        return DoubleType(ieee_divide(float(self), float(cast(float, other))))
 
     def __rmod__(self, other: Any) -> NoReturn:
         raise TypeError(
@@ -520,10 +540,7 @@ class DoubleType(float):
         )
 
     def __rtruediv__(self, other: Any) -> "DoubleType":
-        if self == 0.0:
-            return DoubleType("inf")
-        else:
-            return DoubleType(super().__rtruediv__(other))
+        return DoubleType(ieee_divide(float(cast(float, other)), float(self)))
 
     @type_matched
     def __eq__(self, other: object) -> bool:
