@@ -435,7 +435,7 @@ class BoolType(int):
         return f"{self.__class__.__name__}({bool(self)})"
 
     def __str__(self) -> str:
-        return str(bool(self))
+        return "true" if self else "false"
 
     def __neg__(self) -> NoReturn:
         raise TypeError("no such overload")

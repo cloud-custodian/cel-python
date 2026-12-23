@@ -35,6 +35,10 @@ def test_bool_type():
     assert all(BoolType(s) == f for s in ("False", "false", "FALSE", "f"))
     assert BoolType("1") == t
     assert BoolType("0") == f
+    assert str(t) == "true"
+    assert str(f) == "false"
+    assert StringType(t) == StringType("true")
+    assert StringType(f) == StringType("false")
 
     assert logical_condition(t, sentinel.true, sentinel.false) == sentinel.true
     assert logical_condition(f, sentinel.true, sentinel.false) == sentinel.false
