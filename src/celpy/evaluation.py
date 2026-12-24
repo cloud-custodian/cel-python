@@ -341,6 +341,31 @@ def operator_in(item: Result, container: Result) -> Result:
     return result_value
 
 
+def operator_index(container: Result, index: Result) -> Result:
+    """
+    CEL index operator, ``container[index]``.
+
+    CEL lists are indexed from 0 and have no negative indexing, so a negative
+    index is out of bounds, like an index that is too large::
+
+        [1, 2, 3][-1]   // error: index out of bounds
+
+    Python's :py:func:`operator.getitem` counts a negative index from the end
+    of the list instead, so it has to be ruled out here. Maps are left alone:
+    a map can have negative integer keys.
+    """
+    is_list = isinstance(container, Sequence) and not isinstance(
+        container, (str, bytes, celpy.celtypes.StringType, celpy.celtypes.BytesType)
+    )
+    is_int_index = isinstance(
+        index, (int, celpy.celtypes.IntType, celpy.celtypes.UintType)
+    ) and not isinstance(index, bool)
+    if is_list and is_int_index and cast(int, index) < 0:
+        raise IndexError("index out of bounds")
+    result_value: Result = operator.getitem(cast(Any, container), cast(Any, index))
+    return result_value
+
+
 def function_size(container: Result) -> Result:
     """
     The size() function applied to a Value.
@@ -513,7 +538,7 @@ base_functions: dict[str, CELFunction] = {
     "_||_": celpy.celtypes.logical_or,
     "_&&_": celpy.celtypes.logical_and,
     "_?_:_": celpy.celtypes.logical_condition,
-    "_[_]": operator.getitem,
+    "_[_]": operator_index,
     # The "methods" are actually named functions that can be overridden.
     # The function version delegates to class methods.
     # Yes, it's a bunch of indirection, but it permits simple overrides.
