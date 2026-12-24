@@ -358,7 +358,8 @@ def function_size(container: Result) -> Result:
         celpy.celtypes.ListType and celpy.celtypes.MapType
     """
     if container is None:
-        return celpy.celtypes.IntType(0)
+        # size(null) has no overload in CEL.
+        raise TypeError("no such overload: size(null)")
     sized_container = cast(Sized, container)
     result_value = celpy.celtypes.IntType(len(sized_container))
     logger.debug("function_size(%r) = %r", container, result_value)
@@ -2316,6 +2317,17 @@ class Evaluator(lark.visitors.Interpreter[Result]):
 
             if isinstance(member_list, CELEvalError):
                 return member_list
+
+            if not isinstance(member_list, Iterable) or isinstance(
+                member_list, (str, bytes)
+            ):
+                # A macro applies to a list or a map; null or a scalar is an error.
+                return CELEvalError(
+                    "no such overload",
+                    TypeError,
+                    (f"{method_name_token.value}() on {member_list!r}",),
+                    tree=tree,
+                )
 
             if method_name_token.value == "map":
                 sub_expr = self.build_macro_eval(tree)

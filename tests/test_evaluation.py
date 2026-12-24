@@ -230,7 +230,9 @@ def test_function_size():
     with pytest.raises(TypeError):
         function_size(celtypes.DoubleType("3.14"))
 
-    assert function_size(None) == 0
+    # size(null) has no overload in CEL
+    with pytest.raises(TypeError):
+        function_size(None)
 
 
 def test_referent():
@@ -2497,3 +2499,30 @@ def test_mapinits_bad():
     evaluator_0 = Evaluator(tree, activation=Mock())
     with pytest.raises(ValueError):
         evaluator_0.mapinits(tree)
+
+
+def test_macros_over_null():
+    """A macro or size() applied to null is a CEL error, not a Python exception."""
+    env = celpy.Environment()
+
+    for expression in (
+        "x.exists(i, i == 1)",
+        "x.exists_one(i, i == 1)",
+        "x.all(i, i == 1)",
+        "x.map(i, i)",
+        "x.filter(i, true)",
+        "size(x)",
+    ):
+        program = env.program(env.compile(expression))
+        with pytest.raises(CELEvalError):
+            program.evaluate({"x": None})
+
+    # an error on the right of a short-circuit operator is absorbed
+    program = env.program(env.compile("false && x.exists(i, i == 1)"))
+    assert program.evaluate({"x": None}) == celtypes.BoolType(False)
+
+    # a list or a map receiver still works
+    program = env.program(env.compile("x.exists(i, i == 1)"))
+    assert program.evaluate(
+        {"x": celtypes.ListType([celtypes.IntType(1)])}
+    ) == celtypes.BoolType(True)
