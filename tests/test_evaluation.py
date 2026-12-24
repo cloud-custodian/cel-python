@@ -192,6 +192,36 @@ def test_operator_in():
     assert operator_in(celtypes.IntType(42), eval_error) == eval_error
 
 
+def test_operator_index():
+    """
+    CEL lists are indexed from 0 and have no negative indexing, so a negative
+    index is out of bounds. Maps can have negative integer keys.
+    """
+    container = celtypes.ListType(
+        [
+            celtypes.IntType(42),
+            celtypes.IntType(6),
+            celtypes.IntType(7),
+        ]
+    )
+    assert operator_index(container, celtypes.IntType(0)) == celtypes.IntType(42)
+    assert operator_index(container, celtypes.UintType(2)) == celtypes.IntType(7)
+    with pytest.raises(IndexError):
+        operator_index(container, celtypes.IntType(-1))
+    with pytest.raises(IndexError):
+        operator_index(container, celtypes.IntType(3))
+
+    mapping = celtypes.MapType(
+        {
+            celtypes.IntType(-1): celtypes.StringType("minus one"),
+            celtypes.IntType(1): celtypes.StringType("one"),
+        }
+    )
+    assert operator_index(mapping, celtypes.IntType(-1)) == celtypes.StringType(
+        "minus one"
+    )
+
+
 @pytest.mark.skipif(
     "re2" not in celpy.evaluation.function_matches.__globals__, reason="Not using RE2"
 )
@@ -2497,3 +2527,12 @@ def test_mapinits_bad():
     evaluator_0 = Evaluator(tree, activation=Mock())
     with pytest.raises(ValueError):
         evaluator_0.mapinits(tree)
+
+
+def test_negative_list_index_in_expression():
+    """A negative index is an evaluation error, like one that is too large."""
+    env = celpy.Environment()
+    for expression in ("[1, 2, 3][-1]", "dyn([1, 2, 3])[-1]"):
+        program = env.program(env.compile(expression))
+        with pytest.raises(CELEvalError):
+            program.evaluate({})
