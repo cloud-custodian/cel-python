@@ -2497,3 +2497,27 @@ def test_mapinits_bad():
     evaluator_0 = Evaluator(tree, activation=Mock())
     with pytest.raises(ValueError):
         evaluator_0.mapinits(tree)
+
+
+@pytest.mark.parametrize("runner_class", [celpy.InterpretedRunner, celpy.CompiledRunner])
+@pytest.mark.parametrize(
+    "source, expected",
+    [
+        ("[1, 2,]", [1, 2]),
+        ("[1,]", [1]),
+        ("[,]", []),
+        ("{'a': 1,}", {"a": 1}),
+        ("{,}", {}),
+    ],
+)
+def test_trailing_comma(monkeypatch, runner_class, source, expected):
+    # Each runner needs its own class of tree, and the parser is shared.
+    monkeypatch.setattr(celparser.CELParser, "CEL_PARSER", None)
+    env = celpy.Environment(runner_class=runner_class)
+    assert env.program(env.compile(source)).evaluate({}) == expected
+
+
+@pytest.mark.parametrize("source", ["[1,,]", "size([1],)", "{'a': 1,,}"])
+def test_trailing_comma_syntax_error(source):
+    with pytest.raises(celpy.CELParseError):
+        celpy.Environment().compile(source)

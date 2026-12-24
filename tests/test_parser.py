@@ -450,3 +450,8 @@ def test_tree_dump(parser):
         tree_dump(ast)
         == "- (3 *  4 +  5 -  1 /  2 %  3 ==  1) ? name[index] : f(1, 2) || false && true"
     )
+
+
+@mark.parametrize("source", ["T{a: 1,}", "T{,}"])
+def test_message_trailing_comma(parser, source):
+    assert parser.parse(source) == parser.parse(source.replace(",", ""))
