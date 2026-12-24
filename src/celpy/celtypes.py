@@ -1201,10 +1201,13 @@ class TimestampType(datetime.datetime):
         return f"{self.__class__.__name__}({str(self)!r})"
 
     def __str__(self) -> str:
-        text = self.strftime("%Y-%m-%dT%H:%M:%S%z")
-        if text.endswith("+0000"):
-            return f"{text[:-5]}Z"
-        return f"{text[:-2]}:{text[-2:]}"
+        text = self.strftime("%Y-%m-%dT%H:%M:%S")
+        if self.microsecond:
+            text += f".{self.microsecond:06d}".rstrip("0")
+        offset = self.strftime("%z")
+        if offset == "+0000":
+            return f"{text}Z"
+        return f"{text}{offset[:-2]}:{offset[-2:]}"
 
     def __add__(self, other: Any) -> "TimestampType":
         """Timestamp + Duration -> Timestamp"""
@@ -1427,7 +1430,13 @@ class DurationType(datetime.timedelta):
         return f"{self.__class__.__name__}({str(self)!r})"
 
     def __str__(self) -> str:
-        return "{0}s".format(int(self.total_seconds()))  # noqa: UP030,UP032
+        # Integer arithmetic, because total_seconds() is a rounded float.
+        seconds, micros = divmod(
+            abs(self) // datetime.timedelta(microseconds=1), 1_000_000
+        )
+        sign = "-" if self.days < 0 else ""
+        fraction = f".{micros:06d}".rstrip("0") if micros else ""
+        return f"{sign}{seconds}{fraction}s"
 
     def __add__(self, other: Any) -> "DurationType":
         """

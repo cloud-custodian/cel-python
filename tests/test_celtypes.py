@@ -499,6 +499,12 @@ def test_timestamp_type():
         TimestampType(IntType(42))
     assert repr(ts_1) == repr(ts_1_m)
     assert str(ts_1) == "2009-02-13T23:31:30Z"
+    for text in (
+        "2009-02-13T23:31:30.123Z",
+        "2009-02-13T23:31:30.000001Z",
+        "2009-02-13T23:31:30.5+05:30",
+    ):
+        assert str(TimestampType(text)) == text
     assert TimestampType(2009, 2, 13, 23, 31, 0) + DurationType("30s") == ts_1
     with pytest.raises(TypeError):
         assert TimestampType(2009, 2, 13, 23, 31, 0) + StringType("30s")
@@ -568,6 +574,12 @@ def test_duration_type():
         DurationType({"Some": "JSON"})
     assert repr(d_1) == "DurationType('43200s')"
     assert str(d_1) == "43200s"
+    assert str(DurationType("1.5s")) == "1.5s"
+    assert str(DurationType("-1.5s")) == "-1.5s"
+    assert str(DurationType("2ms")) == "0.002s"
+    assert str(DurationType("-300us")) == "-0.0003s"
+    d_max = datetime.timedelta(seconds=315575999999, microseconds=999999)
+    assert str(DurationType(d_max)) == "315575999999.999999s"
     assert d_1 + d_1 == DurationType(IntType(86400))
     assert d_1 + TimestampType(2009, 2, 13, 11, 31, 30) == TimestampType(
         "2009-02-13T23:31:30Z"
