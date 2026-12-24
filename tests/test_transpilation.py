@@ -742,6 +742,18 @@ member_dot_arg_method_macro = [
         "_._(_)",
     ),
     (
+        "[1, 2, 3].map(x, x > 1, x + 1) == [3, 4]",
+        dedent("""\
+        # member_dot_arg map:
+        ex_10_l = lambda activation: celpy.celtypes.ListType([celpy.celtypes.IntType(1), celpy.celtypes.IntType(2), celpy.celtypes.IntType(3)])
+        ex_10_x = lambda activation: operator.add(activation.x, celpy.celtypes.IntType(1))
+        ex_10_p = lambda activation: celpy.evaluation.bool_gt(activation.x, celpy.celtypes.IntType(1))
+        ex_10 = lambda activation: celpy.evaluation.macro_map(activation, 'x', ex_10_x, ex_10_l, ex_10_p)
+        CEL = celpy.evaluation.result(base_activation, lambda activation: celpy.evaluation.bool_eq(ex_10(activation), celpy.celtypes.ListType([celpy.celtypes.IntType(3), celpy.celtypes.IntType(4)])))"""),
+        celtypes.BoolType(True),
+        "_._(_)",
+    ),
+    (
         "[true, false].filter(x, x) == [true]",
         dedent("""\
         # member_dot_arg filter:

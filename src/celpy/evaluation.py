@@ -2031,7 +2031,7 @@ class Evaluator(lark.visitors.Interpreter[Result]):
             )
 
     def build_macro_eval(
-        self, child: lark.Tree
+        self, child: lark.Tree, expr_index: int = 1
     ) -> Callable[[celpy.celtypes.Value], Any]:
         """
         Builds macro function.
@@ -2051,10 +2051,12 @@ class Evaluator(lark.visitors.Interpreter[Result]):
         - [1] is the function, `map`, to the right of the `.`
 
         - [2] is the arguments in ()'s.
-          Within this, there are two children: a variable and an expression.
+          Within this, there are a variable and one or two expressions;
+          ``expr_index`` selects which expression to build.
         """
         args = cast(lark.Tree, child.children[2])
-        var_tree, expr_tree = cast(tuple[lark.Tree, lark.Tree], args.children)
+        var_tree = cast(lark.Tree, args.children[0])
+        expr_tree = cast(lark.Tree, args.children[expr_index])
         idents = list(var_tree.find_data("ident"))
         if len(idents) != 1:
             # Essentially impossible.
@@ -2318,10 +2320,24 @@ class Evaluator(lark.visitors.Interpreter[Result]):
                 return member_list
 
             if method_name_token.value == "map":
-                sub_expr = self.build_macro_eval(tree)
-                mapping = cast(
-                    Iterable[celpy.celtypes.Value], map(sub_expr, member_list)
-                )
+                macro_args = cast(lark.Tree, tree.children[2])
+                if len(macro_args.children) == 3:
+                    # map(v, predicate, transform): the filtered form of the macro.
+                    predicate = self.build_macro_eval(tree, expr_index=1)
+                    transform = self.build_macro_eval(tree, expr_index=2)
+                    mapping = cast(
+                        Iterable[celpy.celtypes.Value],
+                        (
+                            transform(value)
+                            for value in member_list
+                            if bool(predicate(value))
+                        ),
+                    )
+                else:
+                    sub_expr = self.build_macro_eval(tree)
+                    mapping = cast(
+                        Iterable[celpy.celtypes.Value], map(sub_expr, member_list)
+                    )
                 result_value = celpy.celtypes.ListType(mapping)
                 return result_value
 
@@ -2829,12 +2845,18 @@ def macro_map(
     bind_variable: str,
     cel_expr: Callable[[Activation], celpy.celtypes.Value],
     cel_gen: Callable[[Activation], Iterable[Activation]],
+    cel_predicate: Callable[[Activation], celpy.celtypes.Value] | None = None,
 ) -> Result:
-    """The results of a source.map(v, expr) macro: a list of values."""
-    activations = (
+    """The results of a source.map(v, expr) macro: a list of values.
+
+    With ``cel_predicate``, the filtered form, source.map(v, predicate, expr).
+    """
+    activations: Iterable[Activation] = (
         activation.nested_activation(vars={bind_variable: cast(Result, _value)})
         for _value in cel_gen(activation)
     )
+    if cel_predicate is not None:
+        activations = (nested for nested in activations if bool(cel_predicate(nested)))
     return celpy.celtypes.ListType(map(cel_expr, activations))
 
 
@@ -3395,14 +3417,32 @@ class Phase1Transpiler(lark.visitors.Visitor_Recursive):
             "min",
         }:
             # Macro. Defer to Phase II.
-            template = Template(
-                dedent("""\
-                    # member_dot_arg ${macro}:
-                    ex_${n}_l = lambda activation: ${member}
-                    ex_${n}_x = lambda activation: ${expr}
-                    ex_${n} = lambda activation: celpy.evaluation.macro_${macro}(activation, '${bind_variable}', ex_${n}_x, ex_${n}_l)
-                    """)
+            macro_args = (
+                cast(TranspilerTree, tree.children[2]).children
+                if len(tree.children) == 3
+                else ()
             )
+            filtered_map = property_name_token.value == "map" and len(macro_args) == 3
+            if filtered_map:
+                # map(v, predicate, transform): the filtered form of the macro.
+                template = Template(
+                    dedent("""\
+                        # member_dot_arg ${macro}:
+                        ex_${n}_l = lambda activation: ${member}
+                        ex_${n}_x = lambda activation: ${expr}
+                        ex_${n}_p = lambda activation: ${predicate}
+                        ex_${n} = lambda activation: celpy.evaluation.macro_${macro}(activation, '${bind_variable}', ex_${n}_x, ex_${n}_l, ex_${n}_p)
+                        """)
+                )
+            else:
+                template = Template(
+                    dedent("""\
+                        # member_dot_arg ${macro}:
+                        ex_${n}_l = lambda activation: ${member}
+                        ex_${n}_x = lambda activation: ${expr}
+                        ex_${n} = lambda activation: celpy.evaluation.macro_${macro}(activation, '${bind_variable}', ex_${n}_x, ex_${n}_l)
+                        """)
+                )
             if len(tree.children) == 3:
                 # Hackery. Undo the transpiling of the identifier and extract only the name.
                 _context, bind_variable = cast(
@@ -3427,9 +3467,19 @@ class Phase1Transpiler(lark.visitors.Visitor_Recursive):
                     expr=lambda tree: (
                         cast(
                             TranspilerTree,
-                            cast(TranspilerTree, tree.children[2]).children[1],
+                            cast(TranspilerTree, tree.children[2]).children[
+                                2 if filtered_map else 1
+                            ],
                         ).transpiled
                         if len(tree.children) == 3
+                        else ""
+                    ),
+                    predicate=lambda tree: (
+                        cast(
+                            TranspilerTree,
+                            cast(TranspilerTree, tree.children[2]).children[1],
+                        ).transpiled
+                        if filtered_map
                         else ""
                     ),
                 ),
