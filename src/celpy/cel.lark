@@ -120,6 +120,8 @@ exprlist       : expr ("," expr)*
 fieldinits     : _selector ":" expr ("," _selector ":" expr)* [","]
 
 // The name of a field may be quoted: a.`content-type`
+// This is not in langdef.md. It is escapeIdent and ESC_IDENTIFIER in the grammar of cel-go:
+// https://github.com/cel-expr/cel-go/blob/master/parser/gen/CEL.g4
 _selector      : IDENT | QUOTED_IDENT
 
 mapinits       : expr ":" expr ("," expr ":" expr)* [","]
