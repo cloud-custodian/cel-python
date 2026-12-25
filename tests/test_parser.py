@@ -455,3 +455,8 @@ def test_tree_dump(parser):
 @mark.parametrize("source", ["T{a: 1,}", "T{,}"])
 def test_message_trailing_comma(parser, source):
     assert parser.parse(source) == parser.parse(source.replace(",", ""))
+
+
+@mark.parametrize("source", ["a.`b-c`.d", "T{`a-b`: c}"])
+def test_dump_quoted_field(parser, source):
+    assert tree_dump(parser.parse(source)) == source

@@ -2503,6 +2503,31 @@ def test_mapinits_bad():
 @pytest.mark.parametrize(
     "source, expected",
     [
+        ("{'a-b': 1}.`a-b`", 1),
+        ("{'a.b/c d': 1}.`a.b/c d`", 1),
+        ("{'in': {'b': 1}}.`in`.b", 1),
+        ("has({'a-b': 1}.`a-b`)", True),
+        ("has({'a-b': 1}.`b-a`)", False),
+    ],
+)
+def test_quoted_field(monkeypatch, runner_class, source, expected):
+    # Each runner needs its own class of tree, and the parser is shared.
+    monkeypatch.setattr(celparser.CELParser, "CEL_PARSER", None)
+    env = celpy.Environment(runner_class=runner_class)
+    assert env.program(env.compile(source)).evaluate({}) == expected
+
+
+@pytest.mark.parametrize("source", ["`a`", "{'a': 1}.`a$`", "{'': 1}.``", "[1].`map`(x, x)"])
+def test_quoted_field_syntax_error(source):
+    """Only the name of a field may have quotes."""
+    with pytest.raises(celpy.CELParseError):
+        celpy.Environment().compile(source)
+
+
+@pytest.mark.parametrize("runner_class", [celpy.InterpretedRunner, celpy.CompiledRunner])
+@pytest.mark.parametrize(
+    "source, expected",
+    [
         ("[1, 2,]", [1, 2]),
         ("[1,]", [1]),
         ("[,]", []),

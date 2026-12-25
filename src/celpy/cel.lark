@@ -87,7 +87,7 @@ unary_neg      : "-"
 
 // Expose constructs in the AST.
 member         : member_dot | member_dot_arg | member_index | member_object | primary
-member_dot     : member "." IDENT
+member_dot     : member "." _selector
 member_dot_arg : member "." IDENT "(" [exprlist] ")"
 member_index   : member "[" expr "]"
 member_object  : member "{" [fieldinits | ","] "}"
@@ -117,7 +117,12 @@ exprlist       : expr ("," expr)*
 // the parser cannot end the list before it sees what follows the comma.
 ?list_items    : expr ("," expr)* [","] -> exprlist
 
-fieldinits     : IDENT ":" expr ("," IDENT ":" expr)* [","]
+fieldinits     : _selector ":" expr ("," _selector ":" expr)* [","]
+
+// The name of a field may be quoted: a.`content-type`
+// This is not in langdef.md. It is escapeIdent and ESC_IDENTIFIER in the grammar of cel-go:
+// https://github.com/cel-expr/cel-go/blob/master/parser/gen/CEL.g4
+_selector      : IDENT | QUOTED_IDENT
 
 mapinits       : expr ":" expr ("," expr ":" expr)* [","]
 
@@ -168,6 +173,8 @@ BOOL_LIT       : "true" | "false"
 NULL_LIT       : "null"
 
 IDENT          : /[_a-zA-Z][_a-zA-Z0-9]*/
+
+QUOTED_IDENT   : "`" /[_a-zA-Z0-9.\/ -]+/ "`"
 
 RESERVED.0       : "as" | "break" | "const" | "continue" | "else"
                | "for" | "function" | "if" | "import" | "let"
