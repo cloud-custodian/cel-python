@@ -3744,7 +3744,8 @@ class Phase2Transpiler(lark.visitors.Visitor_Recursive):
 
 
 CEL_ESCAPES_PAT = re.compile(
-    "\\\\[abfnrtv\"'\\\\]|\\\\\\d{3}|\\\\x[0-9a-fA-F]{2}|\\\\u[0-9a-fA-F]{4}|\\\\U[0-9a-fA-F]{8}|."
+    r"""\\[abfnrtv"'`?\\]|\\[0-3][0-7]{2}|\\[xX][0-9a-fA-F]{2}|\\u[0-9a-fA-F]{4}|\\U[0-9a-fA-F]{8}|.""",
+    re.DOTALL,
 )
 
 
@@ -3758,6 +3759,8 @@ CEL_ESCAPES = {
     "\\v": "\v",
     '\\"': '"',
     "\\'": "'",
+    "\\`": "`",
+    "\\?": "?",
     "\\\\": "\\",
 }
 
@@ -3779,7 +3782,7 @@ def celstr(token: lark.Token) -> celpy.celtypes.StringType:
         for match in (m.group() for m in match_iter):
             if len(match) == 1:
                 expanded = match
-            elif match[:2] == r"\x" or match[:2] in {r"\u", r"\U"}:
+            elif match[:2] in {r"\x", r"\X", r"\u", r"\U"}:
                 expanded = chr(int(match[2:], 16))  # noqa: FURB166
             elif match[:1] == "\\" and len(match) == 4:
                 expanded = chr(int(match[1:], 8))
@@ -3822,7 +3825,7 @@ def celbytes(token: lark.Token) -> celpy.celtypes.BytesType:
         for match in (m.group() for m in match_iter):
             if len(match) == 1:
                 yield from match.encode("utf-8")
-            elif match[:2] == r"\x" or match[:2] == r"\u":
+            elif match[:2] in {r"\x", r"\X", r"\u"}:
                 yield int(match[2:], 16)  # noqa: FURB166
             elif match[:1] == "\\" and len(match) == 4:
                 yield int(match[1:], 8)
@@ -3834,10 +3837,10 @@ def celbytes(token: lark.Token) -> celpy.celtypes.BytesType:
         # Raw; ignore ``\`` escapes
         if text[2:5] == '"""' or text[2:5] == "'''":
             # Long
-            expanded = celpy.celtypes.BytesType(ord(c) for c in text[5:-3])
+            expanded = celpy.celtypes.BytesType(text[5:-3])
         else:
             # Short
-            expanded = celpy.celtypes.BytesType(ord(c) for c in text[3:-1])
+            expanded = celpy.celtypes.BytesType(text[3:-1])
     elif text[:1].lower() == "b":
         # Cooked; expand ``\`` escapes
         if text[1:4] == '"""' or text[1:4] == "'''":
