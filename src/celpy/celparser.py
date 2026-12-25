@@ -113,7 +113,12 @@ class CELParser:
                 start="expr",
                 debug=True,
                 g_regex_flags=re.MULTILINE,
-                lexer_callbacks={"IDENT": self.ambiguous_literals},
+                lexer_callbacks={
+                    "QUOTED_IDENT": self.unquote,
+                    # Last. Lark tests the type of a token that has more than one callback
+                    # against the last name here, and keywords give IDENT a second one.
+                    "IDENT": self.ambiguous_literals,
+                },
                 propagate_positions=True,
                 maybe_placeholders=False,
                 priority="invert",
@@ -126,6 +131,11 @@ class CELParser:
         if t.value == "true" or t.value == "false":
             return Token("BOOL_LIT", t.value)
         return t
+
+    @staticmethod
+    def unquote(t: Token) -> Token:
+        """The name in a quoted identifier. The type of the token tells that it had quotes."""
+        return t.update(value=t.value[1:-1])
 
     def parse(self, text: str) -> Tree:
         if CELParser.CEL_PARSER is None:
@@ -150,6 +160,13 @@ class CELParser:
             f"    | {(column - 1) * '.' if column else ''}^\n"
         )
         return message
+
+
+def selector_text(token: object) -> str:
+    """The source text of the name of a field."""
+    if isinstance(token, Token) and token.type == "QUOTED_IDENT":
+        return f"`{token}`"
+    return str(token)
 
 
 class DumpAST(lark.visitors.Visitor_Recursive):
@@ -276,7 +293,7 @@ class DumpAST(lark.visitors.Visitor_Recursive):
         self.stack.append("-")
 
     def member_dot(self, tree: lark.Tree) -> None:
-        right = cast(lark.Token, tree.children[1]).value
+        right = selector_text(tree.children[1])
         if self.stack:
             left = self.stack.pop()
             self.stack.append(f"{left}.{right}")
@@ -360,7 +377,7 @@ class DumpAST(lark.visitors.Visitor_Recursive):
         assert len(names) == len(values)
         pairs = reversed(
             list(  # noqa: C400
-                (n.value, self.stack.pop()) for n, v in zip(names, values)
+                (selector_text(n), self.stack.pop()) for n, v in zip(names, values)
             )
         )
         items = ", ".join(f"{n}: {v}" for n, v in pairs)

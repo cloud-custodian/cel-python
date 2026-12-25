@@ -313,14 +313,6 @@ convert_symbol_to_int = "@wip"
 [fields.map_fields]
 map_key_mixed_numbers_double_key = "@wip"
 
-[fields.quoted_map_fields]
-field_access_dash = "@wip"
-field_access_dot = "@wip"
-field_access_slash = "@wip"
-has_field_dash = "@wip"
-has_field_dot = "@wip"
-has_field_slash = "@wip"
-
 [lists.in]
 
 [lists.index]
