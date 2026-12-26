@@ -161,25 +161,21 @@ Scenario: string_literals/triple_double_quoted
     When CEL expression '"""hello"""' is evaluated
     Then value is celpy.celtypes.StringType(source='hello')
 
-@wip
 Scenario: string_literals/single_quoted_escaped_punctuation
 
     When CEL expression '\' \\\\ \\? \\" \\\' \\` \'' is evaluated
     Then value is celpy.celtypes.StringType(source=' \\ ? " \' ` ')
 
-@wip
 Scenario: string_literals/double_quoted_escaped_punctuation
 
     When CEL expression '" \\\\ \\? \\" \\\' \\` "' is evaluated
     Then value is celpy.celtypes.StringType(source=' \\ ? " \' ` ')
 
-@wip
 Scenario: string_literals/triple_single_quoted_escaped_punctuation
 
     When CEL expression '\'\'\' \\\\ \\? \\" \\\' \\` \'\'\'' is evaluated
     Then value is celpy.celtypes.StringType(source=' \\ ? " \' ` ')
 
-@wip
 Scenario: string_literals/triple_double_quoted_escaped_punctuation
 
     When CEL expression '""" \\\\ \\? \\" \\\' \\` """' is evaluated
@@ -269,13 +265,11 @@ Scenario: string_literals/triple_double_quoted_escaped_line_feed
     When CEL expression '""" \\n """' is evaluated
     Then value is celpy.celtypes.StringType(source=' \n ')
 
-@wip
 Scenario: string_literals/triple_single_quoted_unescaped_line_feed
 
     When CEL expression "''' \n '''" is evaluated
     Then value is celpy.celtypes.StringType(source=' \n ')
 
-@wip
 Scenario: string_literals/triple_double_quoted_unescaped_line_feed
 
     When CEL expression '""" \n """' is evaluated
@@ -425,25 +419,21 @@ Scenario: string_literals/triple_double_quoted_lower_x_escapes
     When CEL expression '""" \\x00 \\x0A \\x7F """' is evaluated
     Then value is celpy.celtypes.StringType(source=' \x00 \n \x7f ')
 
-@wip
 Scenario: string_literals/single_quoted_upper_x_escapes
 
     When CEL expression "' \\X00 \\X0A \\X7F '" is evaluated
     Then value is celpy.celtypes.StringType(source=' \x00 \n \x7f ')
 
-@wip
 Scenario: string_literals/double_quoted_upper_x_escapes
 
     When CEL expression '" \\X00 \\X0A \\X7F "' is evaluated
     Then value is celpy.celtypes.StringType(source=' \x00 \n \x7f ')
 
-@wip
 Scenario: string_literals/triple_single_quoted_upper_x_escapes
 
     When CEL expression "''' \\X00 \\X0A \\X7F '''" is evaluated
     Then value is celpy.celtypes.StringType(source=' \x00 \n \x7f ')
 
-@wip
 Scenario: string_literals/triple_double_quoted_upper_x_escapes
 
     When CEL expression '""" \\X00 \\X0A \\X7F """' is evaluated
@@ -497,25 +487,21 @@ Scenario: string_literals/triple_double_quoted_upper_u_escapes
     When CEL expression '""" \\U00000000 \\U0000000A \\U0000007F \\U00000100 \\U0000FFFB \\U00010000 \\U0001F62C """' is evaluated
     Then value is celpy.celtypes.StringType(source=' \x00 \n \x7f Ā \ufffb 𐀀 😬 ')
 
-@wip
 Scenario: string_literals/mixed_case_hex_single_quoted_escapes
 
     When CEL expression "' \\x4a \\x4B \\X4c \\X4D \\u01aB \\U000001aB '" is evaluated
     Then value is celpy.celtypes.StringType(source=' J K L M ƫ ƫ ')
 
-@wip
 Scenario: string_literals/mixed_case_hex_double_quoted_escapes
 
     When CEL expression '" \\x4a \\x4B \\X4c \\X4D \\u01aB \\U000001aB "' is evaluated
     Then value is celpy.celtypes.StringType(source=' J K L M ƫ ƫ ')
 
-@wip
 Scenario: string_literals/mixed_case_hex_triple_single_quoted_escapes
 
     When CEL expression "''' \\x4a \\x4B \\X4c \\X4D \\u01aB \\U000001aB '''" is evaluated
     Then value is celpy.celtypes.StringType(source=' J K L M ƫ ƫ ')
 
-@wip
 Scenario: string_literals/mixed_case_hex_triple_double_quoted_escapes
 
     When CEL expression '""" \\x4a \\x4B \\X4c \\X4D \\u01aB \\U000001aB """' is evaluated
@@ -644,25 +630,21 @@ Scenario: bytes_literals/triple_double_quoted
     When CEL expression 'b"""hello"""' is evaluated
     Then value is celpy.celtypes.BytesType(source=b'hello')
 
-@wip
 Scenario: bytes_literals/single_quoted_escaped_punctuation
 
     When CEL expression 'b\' \\\\ \\\\? \\" \\\' \\` \'' is evaluated
     Then value is celpy.celtypes.BytesType(source=b' \\ \\? " \' ` ')
 
-@wip
 Scenario: bytes_literals/double_quoted_escaped_punctuation
 
     When CEL expression 'b" \\\\ \\\\? \\" \\\' \\` "' is evaluated
     Then value is celpy.celtypes.BytesType(source=b' \\ \\? " \' ` ')
 
-@wip
 Scenario: bytes_literals/triple_single_quoted_escaped_punctuation
 
     When CEL expression 'b\'\'\' \\\\ \\\\? \\" \\\' \\` \'\'\'' is evaluated
     Then value is celpy.celtypes.BytesType(source=b' \\ \\? " \' ` ')
 
-@wip
 Scenario: bytes_literals/triple_double_quoted_escaped_punctuation
 
     When CEL expression 'b""" \\\\ \\\\? \\" \\\' \\` """' is evaluated
@@ -752,13 +734,11 @@ Scenario: bytes_literals/triple_double_quoted_escaped_line_feed
     When CEL expression 'b""" \\n """' is evaluated
     Then value is celpy.celtypes.BytesType(source=b' \n ')
 
-@wip
 Scenario: bytes_literals/triple_single_quoted_unescaped_line_feed
 
     When CEL expression "b''' \n '''" is evaluated
     Then value is celpy.celtypes.BytesType(source=b' \n ')
 
-@wip
 Scenario: bytes_literals/triple_double_quoted_unescaped_line_feed
 
     When CEL expression 'b""" \n """' is evaluated
@@ -908,49 +888,41 @@ Scenario: bytes_literals/triple_double_quoted_lower_x_escapes
     When CEL expression 'b""" \\x00 \\x0A \\x7F \\xFF """' is evaluated
     Then value is celpy.celtypes.BytesType(source=b' \x00 \n \x7f \xff ')
 
-@wip
 Scenario: bytes_literals/single_quoted_upper_x_escapes
 
     When CEL expression "b' \\X00 \\X0A \\X7F \\XFF '" is evaluated
     Then value is celpy.celtypes.BytesType(source=b' \x00 \n \x7f \xff ')
 
-@wip
 Scenario: bytes_literals/double_quoted_upper_x_escapes
 
     When CEL expression 'b" \\X00 \\X0A \\X7F \\XFF "' is evaluated
     Then value is celpy.celtypes.BytesType(source=b' \x00 \n \x7f \xff ')
 
-@wip
 Scenario: bytes_literals/triple_single_quoted_upper_x_escapes
 
     When CEL expression "b''' \\X00 \\X0A \\X7F \\XFF '''" is evaluated
     Then value is celpy.celtypes.BytesType(source=b' \x00 \n \x7f \xff ')
 
-@wip
 Scenario: bytes_literals/triple_double_quoted_upper_x_escapes
 
     When CEL expression 'b""" \\X00 \\X0A \\X7F \\XFF """' is evaluated
     Then value is celpy.celtypes.BytesType(source=b' \x00 \n \x7f \xff ')
 
-@wip
 Scenario: bytes_literals/mixed_case_hex_single_quoted_escapes
 
     When CEL expression "B' \\x4a \\x4B \\X4c \\X4D '" is evaluated
     Then value is celpy.celtypes.BytesType(source=b' J K L M ')
 
-@wip
 Scenario: bytes_literals/mixed_case_hex_double_quoted_escapes
 
     When CEL expression 'B" \\x4a \\x4B \\X4c \\X4D "' is evaluated
     Then value is celpy.celtypes.BytesType(source=b' J K L M ')
 
-@wip
 Scenario: bytes_literals/mixed_case_hex_triple_single_quoted_escapes
 
     When CEL expression "B''' \\x4a \\x4B \\X4c \\X4D '''" is evaluated
     Then value is celpy.celtypes.BytesType(source=b' J K L M ')
 
-@wip
 Scenario: bytes_literals/mixed_case_hex_triple_double_quoted_escapes
 
     When CEL expression 'B""" \\x4a \\x4B \\X4c \\X4D """' is evaluated

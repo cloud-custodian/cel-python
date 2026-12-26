@@ -3648,10 +3648,12 @@ class Phase1Transpiler(lark.visitors.Visitor_Recursive):
                     column=tree.meta.column,
                 )  # pragma: no cover
             lit_text = f"celpy.celtypes.UintType({value_token.value[:-1]})"
-        elif value_token.type in ("MLSTRING_LIT", "STRING_LIT"):
-            lit_text = f"celpy.celtypes.{celstr(value_token)!r}"
-        elif value_token.type == "BYTES_LIT":
-            lit_text = f"celpy.celtypes.{celbytes(value_token)!r}"
+        elif value_token.type in ("MLSTRING_LIT", "STRING_LIT", "BYTES_LIT"):
+            expand = celbytes if value_token.type == "BYTES_LIT" else celstr
+            try:
+                lit_text = f"celpy.celtypes.{expand(value_token)!r}"
+            except ValueError as ex:
+                raise CELEvalError(ex.args[0], ex.__class__, ex.args, tree=tree) from ex
         elif value_token.type == "BOOL_LIT":
             lit_text = f"celpy.celtypes.BoolType({value_token.value.lower() == 'true'})"
         elif value_token.type == "NULL_LIT":
@@ -3744,7 +3746,8 @@ class Phase2Transpiler(lark.visitors.Visitor_Recursive):
 
 
 CEL_ESCAPES_PAT = re.compile(
-    "\\\\[abfnrtv\"'\\\\]|\\\\\\d{3}|\\\\x[0-9a-fA-F]{2}|\\\\u[0-9a-fA-F]{4}|\\\\U[0-9a-fA-F]{8}|."
+    r"""\\[abfnrtv"'`?\\]|\\[0-9]{3}|\\[xX][0-9a-fA-F]{2}|\\u[0-9a-fA-F]{4}|\\U[0-9a-fA-F]{8}|.""",
+    re.DOTALL,
 )
 
 
@@ -3758,6 +3761,8 @@ CEL_ESCAPES = {
     "\\v": "\v",
     '\\"': '"',
     "\\'": "'",
+    "\\`": "`",
+    "\\?": "?",
     "\\\\": "\\",
 }
 
@@ -3779,10 +3784,16 @@ def celstr(token: lark.Token) -> celpy.celtypes.StringType:
         for match in (m.group() for m in match_iter):
             if len(match) == 1:
                 expanded = match
-            elif match[:2] == r"\x" or match[:2] in {r"\u", r"\U"}:
-                expanded = chr(int(match[2:], 16))  # noqa: FURB166
+            elif match[:2] in {r"\x", r"\X", r"\u", r"\U"}:
+                code = int(match[2:], 16)  # noqa: FURB166
+                if 0xD800 <= code <= 0xDFFF:
+                    raise ValueError(f"surrogate code point {match}")
+                expanded = chr(code)
             elif match[:1] == "\\" and len(match) == 4:
-                expanded = chr(int(match[1:], 8))
+                code = int(match[1:], 8)
+                if code > 0o377:
+                    raise ValueError(f"invalid octal escape {match}")
+                expanded = chr(code)
             else:
                 expanded = CEL_ESCAPES.get(match, match)
             yield expanded
@@ -3822,8 +3833,10 @@ def celbytes(token: lark.Token) -> celpy.celtypes.BytesType:
         for match in (m.group() for m in match_iter):
             if len(match) == 1:
                 yield from match.encode("utf-8")
-            elif match[:2] == r"\x" or match[:2] == r"\u":
+            elif match[:2] in {r"\x", r"\X", r"\u"}:
                 yield int(match[2:], 16)  # noqa: FURB166
+            elif match[:2] == r"\U" and len(match) == 10:
+                raise ValueError(f"invalid escape in a bytes literal {match}")
             elif match[:1] == "\\" and len(match) == 4:
                 yield int(match[1:], 8)
             else:
@@ -3834,10 +3847,10 @@ def celbytes(token: lark.Token) -> celpy.celtypes.BytesType:
         # Raw; ignore ``\`` escapes
         if text[2:5] == '"""' or text[2:5] == "'''":
             # Long
-            expanded = celpy.celtypes.BytesType(ord(c) for c in text[5:-3])
+            expanded = celpy.celtypes.BytesType(text[5:-3])
         else:
             # Short
-            expanded = celpy.celtypes.BytesType(ord(c) for c in text[3:-1])
+            expanded = celpy.celtypes.BytesType(text[3:-1])
     elif text[:1].lower() == "b":
         # Cooked; expand ``\`` escapes
         if text[1:4] == '"""' or text[1:4] == "'''":
