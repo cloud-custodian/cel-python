@@ -63,7 +63,7 @@ Example::
 
 import re
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, ClassVar, cast
 
 import lark.visitors
 from lark import Lark, Token, Tree
@@ -85,29 +85,35 @@ class CELParser:
     """
     Creates a Lark parser with the required options.
 
-    ..  important:: **Singleton**
+    ..  important:: **One Lark parser for each class of tree**
 
-        There is one CEL_PARSER instance created by this class.
+        The Lark parsers are shared by all instances of this class.
         This is an optimization for environments like C7N where numerous
         CEL expressions may parsed.
 
+        Each :py:class:`celpy.Runner` class works with its own class of tree,
+        and a Lark parser builds only one class of tree.
+        ``CEL_PARSER`` has a parser for each class of tree requested so far.
+
         ::
 
-            CELParse.CEL_PARSER = None
+            CELParser.CEL_PARSER = None
 
-        Is required to create another parser instance.
-        This is commonly required in test environments.
+        Is required to create new parser instances.
 
     This is also an **Adapter** for the CEL parser to provide pleasant
     syntax error messages.
     """
 
-    CEL_PARSER: Lark | None = None
+    CEL_PARSER: ClassVar[dict[type, Lark] | None] = None
 
     def __init__(self, tree_class: type = lark.Tree) -> None:
-        if CELParser.CEL_PARSER is None:
+        parsers = CELParser.CEL_PARSER
+        if parsers is None:
+            parsers = CELParser.CEL_PARSER = {}
+        if tree_class not in parsers:
             CEL_grammar = (Path(__file__).parent / "cel.lark").read_text()
-            CELParser.CEL_PARSER = Lark(
+            parsers[tree_class] = Lark(
                 CEL_grammar,
                 parser="lalr",
                 start="expr",
@@ -119,6 +125,7 @@ class CELParser:
                 priority="invert",
                 tree_class=tree_class,
             )
+        self.parser = parsers[tree_class]
 
     @staticmethod
     def ambiguous_literals(t: Token) -> Token:
@@ -128,11 +135,9 @@ class CELParser:
         return t
 
     def parse(self, text: str) -> Tree:
-        if CELParser.CEL_PARSER is None:
-            raise TypeError("No grammar loaded")  # pragma: no cover
         self.text = text
         try:
-            return CELParser.CEL_PARSER.parse(self.text)
+            return self.parser.parse(self.text)
         except (UnexpectedToken, UnexpectedCharacters) as ex:
             message = ex.get_context(text)
             raise CELParseError(message, *ex.args, line=ex.line, column=ex.column)

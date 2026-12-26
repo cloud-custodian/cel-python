@@ -216,6 +216,28 @@ def test_compiled_runner(mock_environment, mock_ast):
     assert result == celpy.celtypes.BoolType(True)
 
 
+@pytest.mark.parametrize(
+    "runner_classes",
+    [
+        (celpy.InterpretedRunner, celpy.CompiledRunner),
+        (celpy.CompiledRunner, celpy.InterpretedRunner),
+    ],
+)
+def test_runner_classes_in_one_process(monkeypatch, runner_classes):
+    """
+    GIVEN Two Environments, one for each class of runner
+    WHEN Each compiles and evaluates an expression
+    THEN Each gets the class of tree its runner needs, whichever Environment was created first
+    """
+    monkeypatch.setattr(celpy.CELParser, "CEL_PARSER", None)
+    environments = [celpy.Environment(runner_class=r) for r in runner_classes]
+
+    for environment in environments:
+        ast = environment.compile("1 + 2")
+        assert type(ast) is environment.runner_class.tree_node_class
+        assert environment.program(ast).evaluate({}) == celpy.celtypes.IntType(3)
+
+
 @pytest.fixture
 def mock_parser(monkeypatch):
     parser = Mock(parse=Mock(return_value=sentinel.AST))
