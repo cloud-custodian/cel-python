@@ -594,6 +594,18 @@ def test_duration_type():
         DurationType("2m30sx")
 
 
+def test_duration_subtraction():
+    difference = DurationType("3s") - DurationType("1s")
+    assert isinstance(difference, DurationType)
+    assert difference == DurationType("2s")
+    assert difference.getSeconds() == IntType(2)
+    assert str(difference) == "2s"
+    with pytest.raises(ValueError):
+        DurationType("200000000000s") - DurationType("-200000000000s")
+    with pytest.raises(TypeError, match="unsupported operand"):
+        DurationType("1s") - TimestampType("2009-02-13T23:31:30Z")
+
+
 def test_function_type():
     f_1 = FunctionType()
     with pytest.raises(NotImplementedError):
