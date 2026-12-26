@@ -1293,10 +1293,6 @@ type_comparison = "@wip"
 [timestamps.duration_converters]
 get_milliseconds = "@wip"
 
-[timestamps.duration_range]
-sub_over = "@wip"
-sub_under = "@wip"
-
 [timestamps.timestamp_conversions]
 toString_timestamp_nanos = "@wip"
 type_comparison = "@wip"
