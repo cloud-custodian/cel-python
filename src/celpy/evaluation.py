@@ -2480,6 +2480,8 @@ class Evaluator(lark.visitors.Interpreter[Result]):
             member, fieldinits = values
             if isinstance(member, CELEvalError):
                 return member
+            if isinstance(fieldinits, CELEvalError):
+                return fieldinits
             # Apply fieldinits as the constructor for an instance of the referenced type.
             protobuf_class = cast(celpy.celtypes.FunctionType, member)
             # NOTE: protobuf MessageType conversions are the responsibility of the target type.
@@ -2726,6 +2728,7 @@ class Evaluator(lark.visitors.Interpreter[Result]):
 
         This creates a mapping, used by the :meth:`member_object` method to create
         and populate a protobuf object. Duplicate names are an error.
+        An error in any expression is the result.
         """
         fields: dict[str, Any] = {}
         pairs = cast(
@@ -2734,7 +2737,9 @@ class Evaluator(lark.visitors.Interpreter[Result]):
         )
         for ident_node, expr_node in pairs:
             ident = ident_node.value
-            expr = cast(celpy.celtypes.Value, self.visit_children(expr_node)[0])
+            expr = self.visit_children(expr_node)[0]
+            if isinstance(expr, CELEvalError):
+                return expr
             if ident in fields:
                 raise ValueError(f"Duplicate field label {ident!r}")
             fields[ident] = expr
@@ -2748,10 +2753,8 @@ class Evaluator(lark.visitors.Interpreter[Result]):
         Extract the key expr's and value expr's to a list of pairs.
         This raises an exception on a duplicate key.
 
-        .. TODO:: CEL question.
-
-            Is ``{'a': 1, 'b': 2/0}['a']`` a meaningful result in CEL?
-            Or is this an error because the entire member object is erroneous?
+        An error in any key or value is the result: ``{'a': 1, 'b': 2/0}['a']`` is an error.
+        See https://github.com/cel-expr/cel-spec/blob/master/doc/langdef.md#evaluation
 
         ..  TODO:: Refactor to use MapType([(key, value),...]) init, which checks for duplicates.
 
@@ -2759,9 +2762,12 @@ class Evaluator(lark.visitors.Interpreter[Result]):
         """
         result_value = celpy.celtypes.MapType()
 
-        # Not sure if this cast is sensible. Should a CELEvalError propagate up from the
-        # sub-expressions? See the error check in :py:func:`exprlist`.
-        keys_values = cast(list[celpy.celtypes.Value], self.visit_children(tree))
+        values = self.visit_children(tree)
+        for item in values:
+            if isinstance(item, CELEvalError):
+                return item
+        # There are no CELEvalError values left, so we can narrow the domain.
+        keys_values = cast(list[celpy.celtypes.Value], values)
         pairs = zip(keys_values[0::2], keys_values[1::2])
         for key, value in pairs:
             if key in result_value:

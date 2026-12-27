@@ -2525,6 +2525,57 @@ def test_mapinits_good():
     )
 
 
+@pytest.mark.parametrize("runner_class", [celpy.InterpretedRunner, celpy.CompiledRunner])
+@pytest.mark.parametrize(
+    "source",
+    [
+        "{'a': 1, 'b': 1 / 0}",
+        "{'a': 1, 'b': 1 / 0}['a']",
+        "{'a': 1, 'b': 1 / 0}.a",
+        "{'a': 1 / 0}.size()",
+        "{'a': undeclared}.size()",
+        "[{'a': 1 / 0}].size()",
+        "{'a': {'b': 1 / 0}}.size()",
+        "'a' in {'a': 1 / 0}",
+        "google.protobuf.StringValue{value: string(1 / 0)}",
+    ],
+)
+def test_error_in_map_or_message(monkeypatch, runner_class, source):
+    # Each runner needs its own class of tree, and the parser is shared.
+    monkeypatch.setattr(celparser.CELParser, "CEL_PARSER", None)
+    env = celpy.Environment(runner_class=runner_class)
+    with pytest.raises(CELEvalError):
+        env.program(env.compile(source)).evaluate({})
+
+
+@pytest.mark.parametrize("runner_class", [celpy.InterpretedRunner, celpy.CompiledRunner])
+@pytest.mark.parametrize(
+    "source",
+    [
+        "true || {'a': 1 / 0}['a'] == 1",
+        "{'a': 1 / 0}['a'] == 1 || true",
+        "true ? true : {'a': 1 / 0}['a'] == 1",
+    ],
+)
+def test_logical_operators_absorb_error_in_map(monkeypatch, runner_class, source):
+    monkeypatch.setattr(celparser.CELParser, "CEL_PARSER", None)
+    env = celpy.Environment(runner_class=runner_class)
+    assert env.program(env.compile(source)).evaluate({}) == celtypes.BoolType(True)
+
+
+def test_mapinits_error(monkeypatch):
+    """An error in a key or in a value is the result."""
+    error = CELEvalError("error")
+    name = celtypes.StringType("name")
+    tree = lark.Tree(data="mapinits", children=[])
+    evaluator_0 = Evaluator(tree, activation=Mock())
+    for keys_values in ([name, error], [error, name]):
+        monkeypatch.setattr(
+            Evaluator, "visit_children", Mock(return_value=keys_values)
+        )
+        assert evaluator_0.mapinits(tree) is error
+
+
 def test_mapinits_bad():
     tree = lark.Tree(
         data="mapinits",
