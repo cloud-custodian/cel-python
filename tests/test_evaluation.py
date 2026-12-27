@@ -554,6 +554,31 @@ def test_macro_has_eval(monkeypatch):
     )
 
 
+@pytest.mark.parametrize("runner_class", [celpy.InterpretedRunner, celpy.CompiledRunner])
+@pytest.mark.parametrize(
+    "source, expected",
+    [
+        ("has({'a': 1}.a)", celtypes.BoolType(True)),
+        ("has({}.a)", celtypes.BoolType(False)),
+        ("!has({'a': 1}.a)", celtypes.BoolType(False)),
+        ("!has({}.a)", celtypes.BoolType(True)),
+        ("has({'a': 1}.a) ? 1 : 2", celtypes.IntType(1)),
+        ("has({}.a) ? 1 : 2", celtypes.IntType(2)),
+        ("has({'a': 1}.a) && has({'b': 1}.b)", celtypes.BoolType(True)),
+        ("has({}.a) || has({'b': 1}.b)", celtypes.BoolType(True)),
+        ("string(has({'a': 1}.a))", celtypes.StringType("true")),
+    ],
+)
+def test_has_result_type(monkeypatch, runner_class, source, expected):
+    # Each runner needs its own class of tree, and the parser is shared.
+    monkeypatch.setattr(celparser.CELParser, "CEL_PARSER", None)
+    env = celpy.Environment(runner_class=runner_class)
+    result = env.program(env.compile(source)).evaluate({})
+    assert result == expected
+    # A native bool is equal to a BoolType, but `!` and `?:` refuse it.
+    assert type(result) is type(expected)
+
+
 # Many of the following tests all use :py:meth:`Evaluator.evaluate`.
 # These will involve evaluating visit_children to evaluate "literal"
 # :py:class:`lark.Tree` objects.
