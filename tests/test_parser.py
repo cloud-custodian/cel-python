@@ -433,15 +433,32 @@ def test_dump_ast(parser):
     assert DumpAST.display(ast4) == "message{field: 1, field: 2} || message{}"
     ast5 = parser.parse("{}.a")
     assert DumpAST.display(ast5) == "{}.a"
-    # An odd degenerate case
     ast6 = parser.parse("[].min()")
-    assert DumpAST.display(ast6) == ".min()"
+    assert DumpAST.display(ast6) == "[].min()"
 
 
 def test_dump_issue_35():
     cel = "[]"
     tree = CELParser().parse(cel)
-    assert DumpAST.display(tree) == ""
+    assert DumpAST.display(tree) == "[]"
+
+
+@mark.parametrize(
+    "source",
+    [
+        "{}",
+        "size([])",
+        "[[]]",
+        "[{}, []]",
+        "{'a': {}, 'b': []}",
+        "f([], {})",
+        "[] ? {} : []",
+        "T{}",
+        "T{a: 1, b: 2, c: {}}",
+    ],
+)
+def test_dump_literal(parser, source):
+    assert DumpAST.display(parser.parse(source)) == source
 
 
 def test_tree_dump(parser):

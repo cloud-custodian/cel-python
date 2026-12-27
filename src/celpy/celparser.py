@@ -333,18 +333,12 @@ class DumpAST(lark.visitors.Visitor_Recursive):
             self.stack.append(f"({left})")
 
     def list_lit(self, tree: lark.Tree) -> None:
-        if self.stack:
-            left = self.stack.pop()
-            self.stack.append(f"[{left}]")
-        else:
-            self.stack.append("")
+        exprlist = self.stack.pop() if tree.children else ""
+        self.stack.append(f"[{exprlist}]")
 
     def map_lit(self, tree: lark.Tree) -> None:
-        if self.stack:
-            left = self.stack.pop()
-            self.stack.append(f"{{{left}}}")
-        else:
-            self.stack.append("{}")
+        mapinits = self.stack.pop() if tree.children else ""
+        self.stack.append(f"{{{mapinits}}}")
 
     def exprlist(self, tree: lark.Tree) -> None:
         items = ", ".join(
@@ -355,7 +349,8 @@ class DumpAST(lark.visitors.Visitor_Recursive):
         self.stack.append(items)
 
     def fieldinits(self, tree: lark.Tree) -> None:
-        names = cast(list[lark.Token], tree.children[::2])
+        """Note reversed order of the names: the last value is on top of the stack."""
+        names = cast(list[lark.Token], tree.children[::2])[::-1]
         values = cast(list[lark.Token], tree.children[1::2])
         assert len(names) == len(values)
         pairs = reversed(
