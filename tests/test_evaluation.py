@@ -2575,3 +2575,25 @@ def test_trailing_comma(monkeypatch, runner_class, source, expected):
 def test_trailing_comma_syntax_error(source):
     with pytest.raises(celpy.CELParseError):
         celpy.Environment().compile(source)
+
+
+def test_filtered_map_macro():
+    """map(v, predicate, transform) keeps the values the predicate accepts."""
+    env = celpy.Environment()
+
+    program = env.program(env.compile("[1,2,3].map(x, x > 1, x + 1)"))
+    assert program.evaluate({}) == celtypes.ListType(
+        [celtypes.IntType(3), celtypes.IntType(4)]
+    )
+
+    # the same expression written as filter().map()
+    program = env.program(env.compile("[1,2,3].filter(x, x > 1).map(x, x + 1)"))
+    assert program.evaluate({}) == celtypes.ListType(
+        [celtypes.IntType(3), celtypes.IntType(4)]
+    )
+
+    # the two-argument form is unchanged
+    program = env.program(env.compile("[1,2,3].map(x, x + 1)"))
+    assert program.evaluate({}) == celtypes.ListType(
+        [celtypes.IntType(2), celtypes.IntType(3), celtypes.IntType(4)]
+    )
