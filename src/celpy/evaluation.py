@@ -2422,6 +2422,10 @@ class Evaluator(lark.visitors.Interpreter[Result]):
         func = self.activation.resolve_function("_[_]")
         values = self.visit_children(tree)
         member, index = values
+        if isinstance(member, CELEvalError):
+            return member
+        if isinstance(index, CELEvalError):
+            return index
         try:
             return func(member, index)
         except TypeError as ex:

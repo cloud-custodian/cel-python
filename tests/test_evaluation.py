@@ -2563,6 +2563,28 @@ def test_logical_operators_absorb_error_in_map(monkeypatch, runner_class, source
     assert env.program(env.compile(source)).evaluate({}) == celtypes.BoolType(True)
 
 
+@pytest.mark.parametrize("runner_class", [celpy.InterpretedRunner, celpy.CompiledRunner])
+@pytest.mark.parametrize(
+    "source",
+    [
+        "{'a': 1, 'b': 1 / 0}['a']",
+        "{1 / 0: 1, 'a': 2}['a']",
+        "{'a': [1 / 0]}['a']",
+        "[1, 1 / 0][0]",
+        "[[1 / 0], 1][1]",
+        "[1][1 / 0]",
+        "{'a': 1}[1 / 0]",
+    ],
+)
+def test_index_keeps_first_error(monkeypatch, runner_class, source):
+    """The result is the division by zero, not a second error from the index operator."""
+    monkeypatch.setattr(celparser.CELParser, "CEL_PARSER", None)
+    env = celpy.Environment(runner_class=runner_class)
+    with pytest.raises(CELEvalError) as caught:
+        env.program(env.compile(source)).evaluate({})
+    assert "ZeroDivisionError" in repr(caught.value)
+
+
 def test_mapinits_error(monkeypatch):
     """An error in a key or in a value is the result."""
     error = CELEvalError("error")
