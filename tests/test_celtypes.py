@@ -138,8 +138,14 @@ def test_int_type():
     assert IntType(DoubleType(1.9)) == IntType(1)
     assert IntType(DoubleType(-123.456)) == IntType(-123)
     assert IntType(TimestampType("2009-02-13T23:31:30Z")) == 1234567890
-    assert IntType("0x2a") == 42
-    assert IntType("-0x2a") == -42
+    with pytest.raises(ValueError):
+        IntType("0x2a")
+    with pytest.raises(ValueError):
+        IntType("-0x2a")
+    with pytest.raises(ValueError):
+        IntType(StringType("0x10"))
+    with pytest.raises(ValueError):
+        IntType(StringType("-0x10"))
     assert IntType("42") == 42
     assert IntType("-42") == -42
     with pytest.raises(ValueError):

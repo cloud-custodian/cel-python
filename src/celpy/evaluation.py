@@ -2671,7 +2671,9 @@ class Evaluator(lark.visitors.Interpreter[Result]):
             if value_token.type == "FLOAT_LIT":
                 result_value = celpy.celtypes.DoubleType(value_token.value)
             elif value_token.type == "INT_LIT":
-                result_value = celpy.celtypes.IntType(value_token.value)
+                raw_int = value_token.value
+                base = 16 if raw_int.startswith(("0x", "0X", "-0x", "-0X")) else 10
+                result_value = celpy.celtypes.IntType(int(raw_int, base))
             elif value_token.type == "UINT_LIT":
                 if not value_token.value[-1].lower() == "u":
                     raise CELSyntaxError(

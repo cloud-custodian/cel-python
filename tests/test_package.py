@@ -253,6 +253,19 @@ def test_environment(mock_parser, mock_runner, mock_activation):
     assert mock_runner.mock_calls == [call(e, sentinel.AST, [sentinel.Function])]
     assert e.annotations[sentinel.variable] == celpy.celtypes.UintType
 
+
+@pytest.mark.parametrize("runner_class", [celpy.InterpretedRunner, celpy.CompiledRunner])
+def test_int_conversion_rejects_hex_strings(runner_class):
+    env = celpy.Environment(runner_class=runner_class)
+    for expr in ("int('0x10')", "int('-0x10')", "int('0X10')", "int('-0X10')"):
+        prog = env.program(env.compile(expr))
+        with pytest.raises(celpy.CELEvalError):
+            prog.evaluate({})
+    assert env.program(env.compile("0x10")).evaluate({}) == celpy.celtypes.IntType(16)
+    assert env.program(env.compile("-0x10")).evaluate({}) == celpy.celtypes.IntType(-16)
+    assert env.program(env.compile("int('16')")).evaluate({}) == celpy.celtypes.IntType(16)
+    assert env.program(env.compile("int('-16')")).evaluate({}) == celpy.celtypes.IntType(-16)
+
     # OLD DESIGN
     # act = e.activation()
     # assert act == mock_activation.return_value

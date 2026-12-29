@@ -612,10 +612,6 @@ class IntType(int):
             convert = int64(trunc)
         elif isinstance(source, TimestampType):
             convert = int64(lambda src: src.timestamp())
-        elif isinstance(source, (str, StringType)) and source[:2] in {"0x", "0X"}:
-            convert = int64(lambda src: int(src[2:], 16))  # noqa: FURB166
-        elif isinstance(source, (str, StringType)) and source[:3] in {"-0x", "-0X"}:
-            convert = int64(lambda src: -int(src[3:], 16))
         else:
             # Must tolerate "-" as part of the literal.
             # See https://github.com/google/cel-spec/issues/126
