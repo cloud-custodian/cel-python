@@ -570,6 +570,10 @@ def int64(operator: IntOperator) -> IntOperator:
     return cast(IntOperator, clamped_operator)
 
 
+_INT_STRING_PAT = re.compile(r"[+-]?[0-9]+")
+_UINT_STRING_PAT = re.compile(r"[0-9]+")
+
+
 class IntType(int):
     """
     A version of int with overflow errors outside int64 range.
@@ -612,9 +616,11 @@ class IntType(int):
             convert = int64(trunc)
         elif isinstance(source, TimestampType):
             convert = int64(lambda src: src.timestamp())
+        elif isinstance(source, (str, StringType)):
+            if not _INT_STRING_PAT.fullmatch(source):
+                raise ValueError(f"invalid literal for int() with base 10: {source!r}")
+            convert = int64(int)
         else:
-            # Must tolerate "-" as part of the literal.
-            # See https://github.com/google/cel-spec/issues/126
             convert = int64(int)
         return super().__new__(cls, convert(source))
 
@@ -775,8 +781,10 @@ class UintType(int):
             convert = uint64(trunc)
         elif isinstance(source, TimestampType):
             convert = uint64(lambda src: src.timestamp())
-        elif isinstance(source, (str, StringType)) and source[:2] in {"0x", "0X"}:
-            convert = uint64(lambda src: int(src[2:], 16))  # noqa: FURB166
+        elif isinstance(source, (str, StringType)):
+            if not _UINT_STRING_PAT.fullmatch(source):
+                raise ValueError(f"invalid literal for uint() with base 10: {source!r}")
+            convert = uint64(int)
         elif isinstance(source, MessageType):
             # Used by protobuf.
             convert = uint64(

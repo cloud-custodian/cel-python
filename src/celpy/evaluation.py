@@ -2681,7 +2681,9 @@ class Evaluator(lark.visitors.Interpreter[Result]):
                         line=tree.meta.line,
                         column=tree.meta.column,
                     )
-                result_value = celpy.celtypes.UintType(value_token.value[:-1])
+                raw_uint = value_token.value[:-1]
+                base = 16 if raw_uint.startswith(("0x", "0X", "-0x", "-0X")) else 10
+                result_value = celpy.celtypes.UintType(int(raw_uint, base))
             elif value_token.type in ("MLSTRING_LIT", "STRING_LIT"):
                 result_value = celstr(value_token)
             elif value_token.type == "BYTES_LIT":
