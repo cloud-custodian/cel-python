@@ -455,10 +455,10 @@ Scenario: float/field_assign_proto3_zero
     Then value is TestAllTypes(single_float_wrapper=celpy.celtypes.DoubleType(source=0.0))
 
 @wip
-Scenario: float/field_assign_proto2_subnorm
+Scenario: float/field_assign_proto3_subnorm
           Subnormal single floats range from ~1e-38 to ~1e-45.
 
-    Given container is 'cel.expr.conformance.proto2'
+    Given container is 'cel.expr.conformance.proto3'
     When CEL expression 'TestAllTypes{single_float_wrapper: 1e-40}' is evaluated
     Then value is TestAllTypes(single_float_wrapper=celpy.celtypes.DoubleType(source=9.99994610111476e-41))
 
@@ -880,7 +880,7 @@ Scenario: struct/literal_empty
 Scenario: struct/var
 
     Given type_env parameter "x" is celpy.celtypes.MapType
-    and bindings parameter "x" is celpy.celtypes.MapType({'last': celpy.celtypes.StringType(source='Lincoln'), 'first': celpy.celtypes.StringType(source='Abraham')})
+    and bindings parameter "x" is celpy.celtypes.MapType({'first': celpy.celtypes.StringType(source='Abraham'), 'last': celpy.celtypes.StringType(source='Lincoln')})
     When CEL expression 'x' is evaluated
     Then value is celpy.celtypes.MapType({'first': celpy.celtypes.StringType(source='Abraham'), 'last': celpy.celtypes.StringType(source='Lincoln')})
 
@@ -888,7 +888,7 @@ Scenario: struct/field_assign_proto2
 
     Given container is 'cel.expr.conformance.proto2'
     When CEL expression "TestAllTypes{single_struct: {'un': 1.0, 'deux': 2.0}}" is evaluated
-    Then value is TestAllTypes(single_struct=celpy.celtypes.MapType({'un': celpy.celtypes.DoubleType(source=1.0), 'deux': celpy.celtypes.DoubleType(source=2.0)}))
+    Then value is TestAllTypes(single_struct=celpy.celtypes.MapType({'deux': celpy.celtypes.DoubleType(source=2.0), 'un': celpy.celtypes.DoubleType(source=1.0)}))
 
 Scenario: struct/field_assign_proto2_empty
 
@@ -927,7 +927,7 @@ Scenario: struct/field_assign_proto3
 
     Given container is 'cel.expr.conformance.proto3'
     When CEL expression "TestAllTypes{single_struct: {'un': 1.0, 'deux': 2.0}}" is evaluated
-    Then value is TestAllTypes(single_struct=celpy.celtypes.MapType({'un': celpy.celtypes.DoubleType(source=1.0), 'deux': celpy.celtypes.DoubleType(source=2.0)}))
+    Then value is TestAllTypes(single_struct=celpy.celtypes.MapType({'deux': celpy.celtypes.DoubleType(source=2.0), 'un': celpy.celtypes.DoubleType(source=1.0)}))
 
 Scenario: struct/field_assign_proto3_empty
 
@@ -1290,7 +1290,7 @@ Scenario: value_struct/field_assign_proto2
 
     Given container is 'cel.expr.conformance.proto2'
     When CEL expression "TestAllTypes{single_value: {'un': 1.0, 'deux': 2.0}}" is evaluated
-    Then value is TestAllTypes(single_value=celpy.celtypes.MapType({'un': celpy.celtypes.DoubleType(source=1.0), 'deux': celpy.celtypes.DoubleType(source=2.0)}))
+    Then value is TestAllTypes(single_value=celpy.celtypes.MapType({'deux': celpy.celtypes.DoubleType(source=2.0), 'un': celpy.celtypes.DoubleType(source=1.0)}))
 
 Scenario: value_struct/field_assign_proto2_empty
 
@@ -1314,7 +1314,7 @@ Scenario: value_struct/field_assign_proto3
 
     Given container is 'cel.expr.conformance.proto3'
     When CEL expression "TestAllTypes{single_value: {'un': 1.0, 'deux': 2.0}}" is evaluated
-    Then value is TestAllTypes(single_value=celpy.celtypes.MapType({'un': celpy.celtypes.DoubleType(source=1.0), 'deux': celpy.celtypes.DoubleType(source=2.0)}))
+    Then value is TestAllTypes(single_value=celpy.celtypes.MapType({'deux': celpy.celtypes.DoubleType(source=2.0), 'un': celpy.celtypes.DoubleType(source=1.0)}))
 
 Scenario: value_struct/field_assign_proto3_empty
 

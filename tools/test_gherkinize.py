@@ -553,6 +553,9 @@ def test_cel_timestamp() -> None:
     assert ts.value == datetime.datetime(
         2026, 7, 4, 18, 37, 31, 497628, tzinfo=datetime.timezone.utc
     )
+    # The largest timestamp. Rounding to microseconds gives the year 10,000.
+    ts = CELTimestamp(253402300799, 999999999)
+    assert ts.value == datetime.datetime.max.replace(tzinfo=datetime.timezone.utc)
 
 
 def test_cel_primitive() -> None:

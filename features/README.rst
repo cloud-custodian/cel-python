@@ -2,10 +2,10 @@
 Acceptance Test Suite
 ######################
 
-We start with https://github.com/google/cel-spec/tree/master/tests/simple/testdata
+We start with https://github.com/cel-expr/cel-conformance/tree/v0.1.0/tests/simple/testdata
 as the acceptance test suite.
 
-See the ``git.log`` file for the last 5 log entries in the ``google/cel-spec`` project.
+The files come from release ``v0.1.0``. The first line of the ``git.log`` file names the release and its commit.
 
 We parse the text serialization of protobuf files to create Gherkin test scenarios.
 
@@ -58,22 +58,18 @@ See the ``tools/README.rst`` for more information on running this application.
 
 Here's the bigger picture workflow:
 
-1.  Create a ``../google/cel-spec`` project parallel to this project's directory.
-    This should be based on https://github.com/google/cel-spec
+1.  Create a ``../cel-expr/cel-conformance`` project parallel to this project's directory.
+    This should be based on https://github.com/cel-expr/cel-conformance
 
-    (Or, create it anywhere and set ``CEL_SPEC_PATH`` to refer to this directory.)
+    (Or, create it anywhere and set ``CEL_CONFORMANCE_PATH`` to refer to this directory.)
 
-2.  Run the ``tools/refresh_spec.py`` to find the most recent tag and pull the current files.
+2.  Run the ``tools/refresh_spec.py`` to find the most recent tag and check out its files.
 
-3.  Run ``make`` to copy the ``.textproto`` files to this directory and create ``.feature`` files from them.
+3.  Run ``make clean all`` to copy the ``.textproto`` files to this directory and create ``.feature`` files from them.
     This will **also** create a ``git.log`` file with the last 5 log entries to help pinpoint
     the commit on which the acceptance test suite is based.
 
-In rare cases, it can help to remove the ``.textproto`` and ``.feature`` files and rebuild them:
-
-    ::
-
-        make clean all
+    The ``clean`` is necessary. Without it, **make** keeps the old ``git.log``.
 
 Changing the ``@wip`` tags in the feature files.
 

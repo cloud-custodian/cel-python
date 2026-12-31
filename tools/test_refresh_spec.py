@@ -76,8 +76,9 @@ def mock_subprocess_output(monkeypatch: MonkeyPatch) -> Mock:
         spec=subprocess,
         run=Mock(
             side_effect=[
-                Mock(stdout="v1.2.3\n"),
-                Mock(stdout="pull output"),
+                Mock(stdout=""),
+                Mock(stdout="v1.2.2\nv1.2.3\n"),
+                Mock(stdout=""),
                 Mock(stdout="log output"),
             ]
         ),
@@ -90,6 +91,13 @@ def test_main(mock_subprocess_output: Mock, capsys: CaptureFixture[str]) -> None
     refresh_spec.main()
     assert mock_subprocess_output.run.mock_calls == [
         call(
+            ["git", "fetch", "--tags", "origin"],
+            cwd=ANY,
+            text=True,
+            check=True,
+            capture_output=True,
+        ),
+        call(
             ["git", "tag", "--list"],
             cwd=ANY,
             text=True,
@@ -97,14 +105,14 @@ def test_main(mock_subprocess_output: Mock, capsys: CaptureFixture[str]) -> None
             capture_output=True,
         ),
         call(
-            ["git", "pull", "origin", "tag", "v1.2.3"],
+            ["git", "checkout", "--detach", "v1.2.3"],
             cwd=ANY,
             text=True,
             check=True,
             capture_output=True,
         ),
         call(
-            ["git", "log", "-n", "1", "--oneline", "--tags"],
+            ["git", "log", "-n", "1", "--oneline"],
             cwd=ANY,
             text=True,
             check=True,
@@ -113,7 +121,6 @@ def test_main(mock_subprocess_output: Mock, capsys: CaptureFixture[str]) -> None
     ]
     out, _ = capsys.readouterr()
     assert out.splitlines() == [
-        "Fetching tag v1.2.3",
-        "pull output",
+        "Checking out tag v1.2.3",
         "Last commit: log output",
     ]

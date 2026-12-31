@@ -10,7 +10,7 @@ The development effort is dependent on several parts of the CEL project.
 
 1. The language specification. https://github.com/google/cel-spec/blob/master/doc/langdef.md
 
-2. The test cases. https://github.com/google/cel-spec/tree/master/tests/simple/testdata
+2. The test cases. https://github.com/cel-expr/cel-conformance/tree/main/tests/simple/testdata
 
 The language specification is transformed into a Lark grammar.
 This is in the ``src/cel.lark`` file.

@@ -416,6 +416,42 @@ Scenario: optionals/optional_ne_int_int
     Then value is celpy.celtypes.BoolType(source=False)
 
 @wip
+Scenario: optionals/optional_eq_int_double
+
+    When CEL expression 'optional.of(1) == optional.of(dyn(1.0))' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
+Scenario: optionals/optional_eq_int_uint
+
+    When CEL expression 'optional.of(1) == optional.of(dyn(1u))' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
+Scenario: optionals/optional_eq_neg_zero_pos_zero
+
+    When CEL expression 'optional.of(-0.0) == optional.of(0.0)' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
+Scenario: optionals/optional_eq_nan_nan
+
+    When CEL expression 'optional.of(0.0/0.0) == optional.of(0.0/0.0)' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+@wip
+Scenario: optionals/optional_ne_nan_nan
+
+    When CEL expression 'optional.of(0.0/0.0) != optional.of(0.0/0.0)' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
+Scenario: optionals/optional_eq_list_int_double
+
+    When CEL expression 'optional.of([1]) == optional.of([dyn(1.0)])' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
 Scenario: optionals/map_optional_has
 
     When CEL expression "has({'foo': optional.none()}.foo)" is evaluated
@@ -427,8 +463,152 @@ Scenario: optionals/map_optional_select_has
     Then value is celpy.celtypes.BoolType(source=False)
 
 @wip
+Scenario: optionals/map_optional_of_select_has
+
+    When CEL expression "has({'foo': optional.of({'bar': 1})}.foo.bar)" is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
 Scenario: optionals/map_optional_entry_has
 
     When CEL expression "has({?'foo': optional.none()}.foo)" is evaluated
     Then value is celpy.celtypes.BoolType(source=False)
+
+@wip
+Scenario: optionals/map_optional_none_select
+
+    When CEL expression "{'a': optional.none()}.a.b == optional.none()" is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
+Scenario: optionals/map_optional_of_select
+
+    When CEL expression "{'a': optional.of({'b': 1})}.a.b == optional.of(1)" is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
+Scenario: optionals/map_optional_none_optselect
+
+    When CEL expression "{'a': optional.none()}.?a == optional.of(optional.none())" is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
+Scenario: optionals/map_optional_of_optselect
+
+    When CEL expression "{'a': optional.of(1)}.?a == optional.of(optional.of(1))" is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
+Scenario: optionals/optional_map_optional_none_optselect
+
+    When CEL expression "optional.of({'a': optional.none()}).?a == optional.of(optional.none())" is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
+Scenario: optionals/optional_map_optional_of_optselect
+
+    When CEL expression "optional.of({'a': optional.of(1)}).?a == optional.of(optional.of(1))" is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
+Scenario: optionals/optional_map_optional_none_select
+
+    When CEL expression "optional.of({'a': optional.none()}).a == optional.of(optional.none())" is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
+Scenario: optionals/optional_map_optional_of_select
+
+    When CEL expression "optional.of({'a': optional.of(1)}).a == optional.of(optional.of(1))" is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
+Scenario: optionals/map_optional_none_optindex
+
+    When CEL expression "{'a': optional.none()}[?'a'] == optional.of(optional.none())" is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
+Scenario: optionals/map_optional_of_optindex
+
+    When CEL expression "{'a': optional.of(1)}[?'a'] == optional.of(optional.of(1))" is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
+Scenario: optionals/optional_map_optional_none_optindex
+
+    When CEL expression "optional.of({'a': optional.none()})[?'a'] == optional.of(optional.none())" is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
+Scenario: optionals/optional_map_optional_of_optindex
+
+    When CEL expression "optional.of({'a': optional.of(1)})[?'a'] == optional.of(optional.of(1))" is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
+Scenario: optionals/optional_map_optional_none_index
+
+    When CEL expression "optional.of({'a': optional.none()})['a'] == optional.of(optional.none())" is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
+Scenario: optionals/optional_map_optional_of_index
+
+    When CEL expression "optional.of({'a': optional.of(1)})['a'] == optional.of(optional.of(1))" is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
+Scenario: optionals/list_optional_none_optindex
+
+    When CEL expression '[optional.none()][?0] == optional.of(optional.none())' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
+Scenario: optionals/list_optional_of_optindex
+
+    When CEL expression '[optional.of(1)][?0] == optional.of(optional.of(1))' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
+Scenario: optionals/optional_list_optional_none_optindex
+
+    When CEL expression 'optional.of([optional.none()])[?0] == optional.of(optional.none())' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
+Scenario: optionals/optional_list_optional_of_optindex
+
+    When CEL expression 'optional.of([optional.of(1)])[?0] == optional.of(optional.of(1))' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
+Scenario: optionals/optional_list_optional_none_index
+
+    When CEL expression 'optional.of([optional.none()])[0] == optional.of(optional.none())' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
+Scenario: optionals/optional_list_optional_of_index
+
+    When CEL expression 'optional.of([optional.of(1)])[0] == optional.of(optional.of(1))' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
+Scenario: optionals/map_optional_entry_nested_none
+
+    When CEL expression "{?'a': {'a': optional.none()}.?a}.a == optional.none()" is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
+Scenario: optionals/list_optional_element_nested_none
+
+    When CEL expression "[?{'a': optional.none()}.?a] == [optional.none()]" is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
+Scenario: optionals/list_optional_elements_nested
+
+    When CEL expression '[?optional.of(optional.none()), ?optional.none(), ?optional.of(optional.of(1))] == [optional.none(), optional.of(1)]' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
 

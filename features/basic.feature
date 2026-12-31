@@ -217,12 +217,6 @@ Scenario: functions/unbound
     When CEL expression 'f_unknown(17)' is evaluated
     Then eval_error is 'unbound function'
 
-Scenario: functions/unbound_is_runtime_error
-
-    Given disable_check parameter is True
-    When CEL expression 'f_unknown(17) || true' is evaluated
-    Then value is celpy.celtypes.BoolType(source=True)
-
 
 # reserved_const -- Named constants should never be shadowed by identifiers.
 

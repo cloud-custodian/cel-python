@@ -1,5 +1,5 @@
-40e3bde (HEAD -> refs/heads/master, refs/remotes/origin/master, refs/remotes/origin/HEAD) Workaround inconsistent \? in proto textformat (#512)
-cb51b41 (tag: refs/tags/v0.25.2) Add conformance test cases for null assignability around repeated fields and maps (#510)
-8e848ac Networking extension conformance tests (#507)
-8d28382 Add clarification on comprehension scoping rules. (#506)
-121e265 Add automated BCR publishing on release tags (#498)
+ba9e741 (HEAD, tag: refs/tags/v0.1.0) Update BCR Publish workflow to use github app and release tarballs
+abee09f Add Bazel Central Registry release templates and publish workflow.
+0e0ce3e Fix Bazel 9 build for `cel-conformance`.
+7243f6a No public description
+d5636e4 add contributing.md

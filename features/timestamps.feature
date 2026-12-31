@@ -40,6 +40,30 @@ Scenario: duration_conversions/toString_duration
     When CEL expression "string(duration('1000000s'))" is evaluated
     Then value is celpy.celtypes.StringType(source='1000000s')
 
+@wip
+Scenario: duration_conversions/toString_duration_max
+
+    When CEL expression "string(duration('315576000000s999999999ns'))" is evaluated
+    Then value is celpy.celtypes.StringType(source='315576000000.999999999s')
+
+@wip
+Scenario: duration_conversions/toString_duration_min
+
+    When CEL expression "string(duration('-315576000000s999999999ns'))" is evaluated
+    Then value is celpy.celtypes.StringType(source='-315576000000.999999999s')
+
+@wip
+Scenario: duration_conversions/from_string_max
+
+    When CEL expression "duration('315576000000s999999999ns')" is evaluated
+    Then value is celpy.celtypes.DurationType(seconds=315576000000, nanos=999999999)
+
+@wip
+Scenario: duration_conversions/from_string_min
+
+    When CEL expression "duration('-315576000000s999999999ns')" is evaluated
+    Then value is celpy.celtypes.DurationType(seconds=-315576000000, nanos=-999999999)
+
 Scenario: duration_conversions/toType_duration
 
     When CEL expression "type(duration('1000000s'))" is evaluated
@@ -256,6 +280,30 @@ Scenario: timestamp_arithmetic/subtract_duration_from_duration
     When CEL expression "duration('900s') - duration('42s') == duration('858s')" is evaluated
     Then value is celpy.celtypes.BoolType(source=True)
 
+@wip
+Scenario: timestamp_arithmetic/add_max_duration_to_min_time
+
+    When CEL expression "timestamp('0001-01-01T00:00:00Z') + duration('315537897599s999999999ns') == timestamp('9999-12-31T23:59:59.999999999Z')" is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
+Scenario: timestamp_arithmetic/subtract_max_duration_from_max_time
+
+    When CEL expression "timestamp('9999-12-31T23:59:59.999999999Z') - duration('315537897599s999999999ns') == timestamp('0001-01-01T00:00:00Z')" is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
+Scenario: timestamp_arithmetic/add_duration_to_duration_max
+
+    When CEL expression "duration('315576000000s') + duration('999999999ns') == duration('315576000000s999999999ns')" is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
+Scenario: timestamp_arithmetic/subtract_duration_from_duration_min
+
+    When CEL expression "duration('-315576000000s') - duration('999999999ns') == duration('-315576000000s999999999ns')" is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
 
 # comparisons -- Comparisons on timestamps and/or durations.
 
@@ -356,9 +404,21 @@ Scenario: timestamp_range/from_string_under
     When CEL expression "timestamp('0000-01-01T00:00:00Z')" is evaluated
     Then eval_error is 'range'
 
+@wip
+Scenario: timestamp_range/from_int_under
+
+    When CEL expression 'timestamp(-62135596801)' is evaluated
+    Then eval_error is 'range'
+
 Scenario: timestamp_range/from_string_over
 
     When CEL expression "timestamp('10000-01-01T00:00:00Z')" is evaluated
+    Then eval_error is 'range'
+
+@wip
+Scenario: timestamp_range/from_int_over
+
+    When CEL expression 'timestamp(253402300800)' is evaluated
     Then eval_error is 'range'
 
 Scenario: timestamp_range/add_duration_under
@@ -383,17 +443,15 @@ Scenario: timestamp_range/add_duration_nanos_under
     When CEL expression "timestamp('0001-01-01T00:00:00Z') + duration('-1ns')" is evaluated
     Then eval_error is 'range'
 
-@wip
 Scenario: timestamp_range/sub_time_duration_over
 
     When CEL expression "timestamp('9999-12-31T23:59:59Z') - timestamp('0001-01-01T00:00:00Z')" is evaluated
-    Then eval_error is 'range'
+    Then value is celpy.celtypes.DurationType(seconds=315537897599, nanos=0)
 
-@wip
 Scenario: timestamp_range/sub_time_duration_under
 
     When CEL expression "timestamp('0001-01-01T00:00:00Z') - timestamp('9999-12-31T23:59:59Z')" is evaluated
-    Then eval_error is 'range'
+    Then value is celpy.celtypes.DurationType(seconds=-315537897599, nanos=0)
 
 
 # duration_range -- Tests for out-of-range operations on durations.
@@ -408,6 +466,26 @@ Scenario: duration_range/from_string_over
     When CEL expression "duration('320000000000s')" is evaluated
     Then eval_error is 'range'
 
+Scenario: duration_range/from_string_under_boundary
+
+    When CEL expression "duration('-315576000001s')" is evaluated
+    Then eval_error is 'range'
+
+Scenario: duration_range/from_string_over_boundary
+
+    When CEL expression "duration('315576000001s')" is evaluated
+    Then eval_error is 'range'
+
+Scenario: duration_range/from_string_nanos_under_boundary
+
+    When CEL expression "duration('-315576000000s1000000000ns')" is evaluated
+    Then eval_error is 'range'
+
+Scenario: duration_range/from_string_nanos_over_boundary
+
+    When CEL expression "duration('315576000000s1000000000ns')" is evaluated
+    Then eval_error is 'range'
+
 Scenario: duration_range/add_under
 
     When CEL expression "duration('-200000000000s') + duration('-200000000000s')" is evaluated
@@ -416,6 +494,16 @@ Scenario: duration_range/add_under
 Scenario: duration_range/add_over
 
     When CEL expression "duration('200000000000s') + duration('200000000000s')" is evaluated
+    Then eval_error is 'range'
+
+Scenario: duration_range/add_nanos_under
+
+    When CEL expression "duration('-315576000000s999999999ns') + duration('-1ns')" is evaluated
+    Then eval_error is 'range'
+
+Scenario: duration_range/add_nanos_over
+
+    When CEL expression "duration('315576000000s999999999ns') + duration('1ns')" is evaluated
     Then eval_error is 'range'
 
 @wip
@@ -428,5 +516,15 @@ Scenario: duration_range/sub_under
 Scenario: duration_range/sub_over
 
     When CEL expression "duration('200000000000s') - duration('-200000000000s')" is evaluated
+    Then eval_error is 'range'
+
+Scenario: duration_range/sub_nanos_under
+
+    When CEL expression "duration('-315576000000s999999999ns') - duration('1ns')" is evaluated
+    Then eval_error is 'range'
+
+Scenario: duration_range/sub_nanos_over
+
+    When CEL expression "duration('315576000000s999999999ns') - duration('-1ns')" is evaluated
     Then eval_error is 'range'
 
