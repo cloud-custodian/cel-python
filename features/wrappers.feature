@@ -274,6 +274,54 @@ Scenario: duration/to_json
     When CEL expression "TestAllTypes{single_value: duration('1000000s')}.single_value" is evaluated
     Then value is celpy.celtypes.StringType(source='1000000s')
 
+@wip
+Scenario: duration/max_value
+
+    When CEL expression 'google.protobuf.Duration{seconds: 315576000000, nanos: 999999999}' is evaluated
+    Then value is celpy.celtypes.DurationType(seconds=315576000000, nanos=999999999)
+
+@wip
+Scenario: duration/min_value
+
+    When CEL expression 'google.protobuf.Duration{seconds: -315576000000, nanos: -999999999}' is evaluated
+    Then value is celpy.celtypes.DurationType(seconds=-315576000000, nanos=-999999999)
+
+@wip
+Scenario: duration/seconds_over
+
+    When CEL expression 'google.protobuf.Duration{seconds: 315576000001}' is evaluated
+    Then eval_error is 'range'
+
+@wip
+Scenario: duration/seconds_under
+
+    When CEL expression 'google.protobuf.Duration{seconds: -315576000001}' is evaluated
+    Then eval_error is 'range'
+
+@wip
+Scenario: duration/nanos_over
+
+    When CEL expression 'google.protobuf.Duration{nanos: 1000000000}' is evaluated
+    Then eval_error is 'range'
+
+@wip
+Scenario: duration/nanos_under
+
+    When CEL expression 'google.protobuf.Duration{nanos: -1000000000}' is evaluated
+    Then eval_error is 'range'
+
+@wip
+Scenario: duration/positive_seconds_negative_nanos
+
+    When CEL expression 'google.protobuf.Duration{seconds: 1, nanos: -1}' is evaluated
+    Then eval_error is 'sign'
+
+@wip
+Scenario: duration/negative_seconds_positive_nanos
+
+    When CEL expression 'google.protobuf.Duration{seconds: -1, nanos: 1}' is evaluated
+    Then eval_error is 'sign'
+
 
 # timestamp -- 
 
@@ -283,6 +331,48 @@ Scenario: timestamp/to_json
     Given container is 'cel.expr.conformance.proto3'
     When CEL expression "TestAllTypes{single_value: timestamp('9999-12-31T23:59:59.999999999Z')}.single_value" is evaluated
     Then value is celpy.celtypes.StringType(source='9999-12-31T23:59:59.999999999Z')
+
+@wip
+Scenario: timestamp/max_value
+
+    When CEL expression 'google.protobuf.Timestamp{seconds: 253402300799, nanos: 999999999}' is evaluated
+    Then value is celpy.celtypes.TimestampType(datetime.datetime(9999, 12, 31, 23, 59, 59, 999999, tzinfo=datetime.timezone.utc))
+
+@wip
+Scenario: timestamp/min_value
+
+    When CEL expression 'google.protobuf.Timestamp{seconds: -62135596800, nanos: 0}' is evaluated
+    Then value is celpy.celtypes.TimestampType(datetime.datetime(1, 1, 1, 0, 0, tzinfo=datetime.timezone.utc))
+
+@wip
+Scenario: timestamp/seconds_over
+
+    When CEL expression 'google.protobuf.Timestamp{seconds: 253402300800}' is evaluated
+    Then eval_error is 'range'
+
+@wip
+Scenario: timestamp/seconds_under
+
+    When CEL expression 'google.protobuf.Timestamp{seconds: -62135596801}' is evaluated
+    Then eval_error is 'range'
+
+@wip
+Scenario: timestamp/nanos_over
+
+    When CEL expression 'google.protobuf.Timestamp{nanos: 1000000000}' is evaluated
+    Then eval_error is 'range'
+
+@wip
+Scenario: timestamp/nanos_under
+
+    When CEL expression 'google.protobuf.Timestamp{nanos: -1}' is evaluated
+    Then eval_error is 'range'
+
+@wip
+Scenario: timestamp/negative_seconds_negative_nanos
+
+    When CEL expression 'google.protobuf.Timestamp{seconds: -1, nanos: -1}' is evaluated
+    Then eval_error is 'range'
 
 
 # empty -- 

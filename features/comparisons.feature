@@ -75,10 +75,19 @@ Scenario: eq_literal/not_eq_double
     When CEL expression '-1.0 == 1.0' is evaluated
     Then value is celpy.celtypes.BoolType(source=False)
 
-@wip
 Scenario: eq_literal/not_eq_double_nan
 
     When CEL expression '0.0/0.0 == 0.0/0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: eq_literal/not_eq_double_nan_left
+
+    When CEL expression '0.0/0.0 == 1.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: eq_literal/not_eq_double_nan_right
+
+    When CEL expression '1.0 == 0.0/0.0' is evaluated
     Then value is celpy.celtypes.BoolType(source=False)
 
 Scenario: eq_literal/not_eq_int_double_nan
@@ -86,9 +95,19 @@ Scenario: eq_literal/not_eq_int_double_nan
     When CEL expression 'dyn(1) == 0.0/0.0' is evaluated
     Then value is celpy.celtypes.BoolType(source=False)
 
+Scenario: eq_literal/not_eq_double_nan_int
+
+    When CEL expression 'dyn(0.0/0.0) == 1' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
 Scenario: eq_literal/not_eq_uint_double_nan
 
     When CEL expression 'dyn(1u) == 0.0/0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: eq_literal/not_eq_double_nan_uint
+
+    When CEL expression 'dyn(0.0/0.0) == 1u' is evaluated
     Then value is celpy.celtypes.BoolType(source=False)
 
 Scenario: eq_literal/eq_double_int
@@ -110,6 +129,36 @@ Scenario: eq_literal/not_eq_double_uint
 
     When CEL expression 'dyn(2.0) == 1u' is evaluated
     Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: eq_literal/eq_double_neg_zero
+
+    When CEL expression '-0.0 == 0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: eq_literal/eq_double_zero_neg_zero
+
+    When CEL expression '0.0 == -0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: eq_literal/eq_double_neg_zero_int
+
+    When CEL expression 'dyn(-0.0) == 0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: eq_literal/eq_int_double_neg_zero
+
+    When CEL expression 'dyn(0) == -0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: eq_literal/eq_double_neg_zero_uint
+
+    When CEL expression 'dyn(-0.0) == 0u' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: eq_literal/eq_uint_double_neg_zero
+
+    When CEL expression 'dyn(0u) == -0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
 
 Scenario: eq_literal/eq_string
 
@@ -203,6 +252,41 @@ Scenario: eq_literal/not_eq_list_mixed_type_numbers
     When CEL expression '[1.0, 2.1] == [1u, 2]' is evaluated
     Then value is celpy.celtypes.BoolType(source=False)
 
+Scenario: eq_literal/not_eq_list_double_nan
+
+    When CEL expression '[0.0/0.0] == [0.0/0.0]' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: eq_literal/not_eq_nested_list_double_nan
+
+    When CEL expression '[[0.0/0.0]] == [[0.0/0.0]]' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: eq_literal/not_eq_nested_list_map_double_nan
+
+    When CEL expression "[{'k': [0.0/0.0]}] == [{'k': [0.0/0.0]}]" is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: eq_literal/eq_list_double_neg_zero
+
+    When CEL expression '[-0.0] == [0.0]' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: eq_literal/eq_list_mixed_type_neg_zero
+
+    When CEL expression '[-0.0, 1] == [0, 1.0]' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: eq_literal/eq_list_mixed_type_neg_zero_uint
+
+    When CEL expression '[-0.0, 1u] == [0u, 1.0]' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: eq_literal/eq_nested_list_mixed_type_neg_zero
+
+    When CEL expression '[[-0.0, 1]] == [[0, 1u]]' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
 Scenario: eq_literal/not_eq_list_order
 
     When CEL expression '[1, 2, 3] == [1, 3, 2]' is evaluated
@@ -248,6 +332,36 @@ Scenario: eq_literal/eq_map_onekey
 Scenario: eq_literal/eq_map_double_value
 
     When CEL expression "{'k':1.0} == {'k':1e+0}" is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: eq_literal/not_eq_map_double_nan
+
+    When CEL expression "{'k': 0.0/0.0} == {'k': 0.0/0.0}" is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: eq_literal/not_eq_nested_map_list_double_nan
+
+    When CEL expression "{'k': [0.0/0.0, {'a': 1.0}]} == {'k': [0.0/0.0, {'a': 1.0}]}" is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: eq_literal/eq_map_double_neg_zero
+
+    When CEL expression "{'k': -0.0} == {'k': 0.0}" is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: eq_literal/eq_map_mixed_type_neg_zero
+
+    When CEL expression '{1: -0.0, 2: 0} == {1: 0, 2: -0.0}' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: eq_literal/eq_map_mixed_type_neg_zero_uint
+
+    When CEL expression '{1: -0.0, 2: 0u} == {1: 0u, 2: -0.0}' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: eq_literal/eq_nested_map_list_neg_zero
+
+    When CEL expression "{'k': [-0.0, {'a': -0.0, 'b': 1}]} == {'k': [0, {'a': 0u, 'b': 1.0}]}" is evaluated
     Then value is celpy.celtypes.BoolType(source=True)
 
 Scenario: eq_literal/eq_map_mixed_type_numbers
@@ -889,10 +1003,19 @@ Scenario: ne_literal/ne_double
     When CEL expression '9.0e+3 != 9001.0' is evaluated
     Then value is celpy.celtypes.BoolType(source=True)
 
-@wip
 Scenario: ne_literal/not_ne_double_nan
 
     When CEL expression '0.0/0.0 != 0.0/0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: ne_literal/ne_double_nan_left
+
+    When CEL expression '0.0/0.0 != 1.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: ne_literal/ne_double_nan_right
+
+    When CEL expression '1.0 != 0.0/0.0' is evaluated
     Then value is celpy.celtypes.BoolType(source=True)
 
 Scenario: ne_literal/not_ne_int_double_nan
@@ -900,9 +1023,19 @@ Scenario: ne_literal/not_ne_int_double_nan
     When CEL expression 'dyn(1) != 0.0/0.0' is evaluated
     Then value is celpy.celtypes.BoolType(source=True)
 
+Scenario: ne_literal/ne_double_nan_int
+
+    When CEL expression 'dyn(0.0/0.0) != 1' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
 Scenario: ne_literal/not_ne_uint_double_nan
 
     When CEL expression 'dyn(1u) != 0.0/0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: ne_literal/ne_double_nan_uint
+
+    When CEL expression 'dyn(0.0/0.0) != 1u' is evaluated
     Then value is celpy.celtypes.BoolType(source=True)
 
 Scenario: ne_literal/not_ne_double
@@ -930,7 +1063,36 @@ Scenario: ne_literal/not_ne_double_uint
     When CEL expression 'dyn(1u) != 1e+0' is evaluated
     Then value is celpy.celtypes.BoolType(source=False)
 
-@wip
+Scenario: ne_literal/not_ne_double_neg_zero
+
+    When CEL expression '-0.0 != 0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: ne_literal/not_ne_double_zero_neg_zero
+
+    When CEL expression '0.0 != -0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: ne_literal/not_ne_double_neg_zero_int
+
+    When CEL expression 'dyn(-0.0) != 0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: ne_literal/not_ne_int_double_neg_zero
+
+    When CEL expression 'dyn(0) != -0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: ne_literal/not_ne_double_neg_zero_uint
+
+    When CEL expression 'dyn(-0.0) != 0u' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: ne_literal/not_ne_uint_double_neg_zero
+
+    When CEL expression 'dyn(0u) != -0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
 Scenario: ne_literal/ne_double_nan
 
     When CEL expression '0.0/0.0 != 0.0/0.0' is evaluated
@@ -1007,6 +1169,41 @@ Scenario: ne_literal/not_ne_list_of_list
     When CEL expression '[[]] != [[]]' is evaluated
     Then value is celpy.celtypes.BoolType(source=False)
 
+Scenario: ne_literal/ne_list_double_nan
+
+    When CEL expression '[0.0/0.0] != [0.0/0.0]' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: ne_literal/ne_nested_list_double_nan
+
+    When CEL expression '[[0.0/0.0]] != [[0.0/0.0]]' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: ne_literal/ne_nested_list_map_double_nan
+
+    When CEL expression "[{'k': [0.0/0.0]}] != [{'k': [0.0/0.0]}]" is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: ne_literal/not_ne_list_double_neg_zero
+
+    When CEL expression '[-0.0] != [0.0]' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: ne_literal/not_ne_list_mixed_type_neg_zero
+
+    When CEL expression '[-0.0, 1] != [0, 1.0]' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: ne_literal/not_ne_list_mixed_type_neg_zero_uint
+
+    When CEL expression '[-0.0, 1u] != [0u, 1.0]' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: ne_literal/not_ne_nested_list_mixed_type_neg_zero
+
+    When CEL expression '[[-0.0, 1]] != [[0, 1u]]' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
 Scenario: ne_literal/ne_map_by_value
 
     When CEL expression "{'k':'v'} != {'k':'v1'}" is evaluated
@@ -1020,6 +1217,36 @@ Scenario: ne_literal/ne_map_by_key
 Scenario: ne_literal/not_ne_map_int_to_float
 
     When CEL expression '{1:1.0} != {1:1.0}' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: ne_literal/ne_map_double_nan
+
+    When CEL expression "{'k': 0.0/0.0} != {'k': 0.0/0.0}" is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: ne_literal/ne_nested_map_list_double_nan
+
+    When CEL expression "{'k': [0.0/0.0, {'a': 1.0}]} != {'k': [0.0/0.0, {'a': 1.0}]}" is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: ne_literal/not_ne_map_double_neg_zero
+
+    When CEL expression "{'k': -0.0} != {'k': 0.0}" is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: ne_literal/not_ne_map_mixed_type_neg_zero
+
+    When CEL expression '{1: -0.0, 2: 0} != {1: 0, 2: -0.0}' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: ne_literal/not_ne_map_mixed_type_neg_zero_uint
+
+    When CEL expression '{1: -0.0, 2: 0u} != {1: 0u, 2: -0.0}' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: ne_literal/not_ne_nested_map_list_neg_zero
+
+    When CEL expression "{'k': [-0.0, {'a': -0.0, 'b': 1}]} != {'k': [0, {'a': 0u, 'b': 1.0}]}" is evaluated
     Then value is celpy.celtypes.BoolType(source=False)
 
 Scenario: ne_literal/not_ne_map_key_order
@@ -1138,6 +1365,66 @@ Scenario: lt_literal/not_lt_double
           Following IEEE 754, negative zero compares equal to zero
 
     When CEL expression '-0.0 < 0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: lt_literal/not_lt_double_zero_neg_zero
+
+    When CEL expression '0.0 < -0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: lt_literal/not_lt_dyn_double_neg_zero_int
+
+    When CEL expression 'dyn(-0.0) < 0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: lt_literal/not_lt_dyn_int_double_neg_zero
+
+    When CEL expression 'dyn(0) < -0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: lt_literal/not_lt_dyn_double_neg_zero_uint
+
+    When CEL expression 'dyn(-0.0) < 0u' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: lt_literal/not_lt_dyn_uint_double_neg_zero
+
+    When CEL expression 'dyn(0u) < -0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: lt_literal/not_lt_double_nan
+
+    When CEL expression '0.0/0.0 < 0.0/0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: lt_literal/not_lt_double_nan_left
+
+    When CEL expression '0.0/0.0 < 1.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: lt_literal/not_lt_double_nan_right
+
+    When CEL expression '1.0 < 0.0/0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: lt_literal/not_lt_dyn_double_nan_int
+
+    When CEL expression 'dyn(0.0/0.0) < 1' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: lt_literal/not_lt_dyn_int_double_nan
+
+    When CEL expression 'dyn(1) < 0.0/0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: lt_literal/not_lt_dyn_double_nan_uint
+
+    When CEL expression 'dyn(0.0/0.0) < 1u' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: lt_literal/not_lt_dyn_uint_double_nan
+
+    When CEL expression 'dyn(1u) < 0.0/0.0' is evaluated
     Then value is celpy.celtypes.BoolType(source=False)
 
 Scenario: lt_literal/lt_string
@@ -1404,6 +1691,71 @@ Scenario: gt_literal/not_gt_double
     When CEL expression '.99 > 9.9e-1' is evaluated
     Then value is celpy.celtypes.BoolType(source=False)
 
+Scenario: gt_literal/not_gt_double_neg_zero
+
+    When CEL expression '-0.0 > 0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: gt_literal/not_gt_double_zero_neg_zero
+
+    When CEL expression '0.0 > -0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: gt_literal/not_gt_dyn_double_neg_zero_int
+
+    When CEL expression 'dyn(-0.0) > 0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: gt_literal/not_gt_dyn_int_double_neg_zero
+
+    When CEL expression 'dyn(0) > -0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: gt_literal/not_gt_dyn_double_neg_zero_uint
+
+    When CEL expression 'dyn(-0.0) > 0u' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: gt_literal/not_gt_dyn_uint_double_neg_zero
+
+    When CEL expression 'dyn(0u) > -0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: gt_literal/not_gt_double_nan
+
+    When CEL expression '0.0/0.0 > 0.0/0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: gt_literal/not_gt_double_nan_left
+
+    When CEL expression '0.0/0.0 > 1.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: gt_literal/not_gt_double_nan_right
+
+    When CEL expression '1.0 > 0.0/0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: gt_literal/not_gt_dyn_double_nan_int
+
+    When CEL expression 'dyn(0.0/0.0) > 1' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: gt_literal/not_gt_dyn_int_double_nan
+
+    When CEL expression 'dyn(1) > 0.0/0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: gt_literal/not_gt_dyn_double_nan_uint
+
+    When CEL expression 'dyn(0.0/0.0) > 1u' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: gt_literal/not_gt_dyn_uint_double_nan
+
+    When CEL expression 'dyn(1u) > 0.0/0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
 Scenario: gt_literal/gt_string_case
 
     When CEL expression "'abc' > 'aBc'" is evaluated
@@ -1648,6 +2000,71 @@ Scenario: lte_literal/lte_double_eq
 Scenario: lte_literal/not_lte_double_gt
 
     When CEL expression '1.0 <= 0.99' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: lte_literal/lte_double_neg_zero
+
+    When CEL expression '-0.0 <= 0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: lte_literal/lte_double_zero_neg_zero
+
+    When CEL expression '0.0 <= -0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: lte_literal/lte_dyn_double_neg_zero_int
+
+    When CEL expression 'dyn(-0.0) <= 0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: lte_literal/lte_dyn_int_double_neg_zero
+
+    When CEL expression 'dyn(0) <= -0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: lte_literal/lte_dyn_double_neg_zero_uint
+
+    When CEL expression 'dyn(-0.0) <= 0u' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: lte_literal/lte_dyn_uint_double_neg_zero
+
+    When CEL expression 'dyn(0u) <= -0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: lte_literal/not_lte_double_nan
+
+    When CEL expression '0.0/0.0 <= 0.0/0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: lte_literal/not_lte_double_nan_left
+
+    When CEL expression '0.0/0.0 <= 1.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: lte_literal/not_lte_double_nan_right
+
+    When CEL expression '1.0 <= 0.0/0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: lte_literal/not_lte_dyn_double_nan_int
+
+    When CEL expression 'dyn(0.0/0.0) <= 1' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: lte_literal/not_lte_dyn_int_double_nan
+
+    When CEL expression 'dyn(1) <= 0.0/0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: lte_literal/not_lte_dyn_double_nan_uint
+
+    When CEL expression 'dyn(0.0/0.0) <= 1u' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: lte_literal/not_lte_dyn_uint_double_nan
+
+    When CEL expression 'dyn(1u) <= 0.0/0.0' is evaluated
     Then value is celpy.celtypes.BoolType(source=False)
 
 Scenario: lte_literal/lte_string_empty
@@ -1904,6 +2321,71 @@ Scenario: gte_literal/gte_double_eq
 Scenario: gte_literal/not_gte_double_lt
 
     When CEL expression '0.9999 >= 1.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: gte_literal/gte_double_neg_zero
+
+    When CEL expression '-0.0 >= 0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: gte_literal/gte_double_zero_neg_zero
+
+    When CEL expression '0.0 >= -0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: gte_literal/gte_dyn_double_neg_zero_int
+
+    When CEL expression 'dyn(-0.0) >= 0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: gte_literal/gte_dyn_int_double_neg_zero
+
+    When CEL expression 'dyn(0) >= -0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: gte_literal/gte_dyn_double_neg_zero_uint
+
+    When CEL expression 'dyn(-0.0) >= 0u' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: gte_literal/gte_dyn_uint_double_neg_zero
+
+    When CEL expression 'dyn(0u) >= -0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: gte_literal/not_gte_double_nan
+
+    When CEL expression '0.0/0.0 >= 0.0/0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: gte_literal/not_gte_double_nan_left
+
+    When CEL expression '0.0/0.0 >= 1.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: gte_literal/not_gte_double_nan_right
+
+    When CEL expression '1.0 >= 0.0/0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: gte_literal/not_gte_dyn_double_nan_int
+
+    When CEL expression 'dyn(0.0/0.0) >= 1' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: gte_literal/not_gte_dyn_int_double_nan
+
+    When CEL expression 'dyn(1) >= 0.0/0.0' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: gte_literal/not_gte_dyn_double_nan_uint
+
+    When CEL expression 'dyn(0.0/0.0) >= 1u' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: gte_literal/not_gte_dyn_uint_double_nan
+
+    When CEL expression 'dyn(1u) >= 0.0/0.0' is evaluated
     Then value is celpy.celtypes.BoolType(source=False)
 
 Scenario: gte_literal/gte_string_empty
@@ -2163,6 +2645,56 @@ Scenario: in_list_literal/elem_in_mixed_type_list_cross_type
     When CEL expression "'elem' in [1u, 'str', 2, b'bytes']" is evaluated
     Then value is celpy.celtypes.BoolType(source=False)
 
+Scenario: in_list_literal/nan_not_in_list
+
+    When CEL expression '0.0/0.0 in [0.0/0.0]' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: in_list_literal/nested_list_nan_not_in_list
+
+    When CEL expression '[0.0/0.0] in [[0.0/0.0]]' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: in_list_literal/nested_map_nan_not_in_list
+
+    When CEL expression "{'a': 0.0/0.0} in [{'a': 0.0/0.0}]" is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: in_list_literal/neg_zero_in_list_double
+
+    When CEL expression '-0.0 in [0.0]' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: in_list_literal/neg_zero_in_list_int
+
+    When CEL expression '-0.0 in [0, 1.0]' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: in_list_literal/neg_zero_in_list_uint
+
+    When CEL expression '-0.0 in [0u, 1.0]' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: in_list_literal/int_zero_in_list_neg_zero
+
+    When CEL expression '0 in [-0.0, 1]' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: in_list_literal/uint_zero_in_list_neg_zero
+
+    When CEL expression '0u in [-0.0, 1u]' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: in_list_literal/nested_list_neg_zero_in_list
+
+    When CEL expression '[-0.0] in [[0.0]]' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: in_list_literal/nested_map_neg_zero_in_list
+
+    When CEL expression "{'a': -0.0} in [{'a': 0.0}]" is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
 
 # in_map_literal -- Set membership tests using map literals and the 'in' operator
 
@@ -2193,6 +2725,21 @@ Scenario: in_map_literal/key_in_mixed_key_type_map_cross_type
 
     When CEL expression "'key' in {1u:'str', 2:b'bytes'}" is evaluated
     Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: in_map_literal/nan_not_in_map
+
+    When CEL expression "dyn(0.0/0.0) in {1: 'a', 2u: 'b'}" is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: in_map_literal/neg_zero_in_map_int_key
+
+    When CEL expression "dyn(-0.0) in {0: 'a', 1u: 'b'}" is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: in_map_literal/neg_zero_in_map_uint_key
+
+    When CEL expression "dyn(-0.0) in {0u: 'a', 1: 'b'}" is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
 
 
 # bound -- Comparing bound variables with literals or other variables
@@ -2269,4 +2816,62 @@ Scenario: bound/null_lt_right_no_such_overload
     and bindings parameter "x" is None
     When CEL expression 'null < x' is evaluated
     Then eval_error is 'no such overload'
+
+Scenario: bound/double_nan_eq_self_false
+
+    Given type_env parameter "x" is celpy.celtypes.DoubleType
+    and bindings parameter "x" is celpy.celtypes.DoubleType(source=float('nan'))
+    When CEL expression 'x == x' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: bound/double_nan_ne_self_true
+
+    Given type_env parameter "x" is celpy.celtypes.DoubleType
+    and bindings parameter "x" is celpy.celtypes.DoubleType(source=float('nan'))
+    When CEL expression 'x != x' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: bound/list_of_bound_nan_eq_false
+
+    Given type_env parameter "x" is celpy.celtypes.DoubleType
+    and bindings parameter "x" is celpy.celtypes.DoubleType(source=float('nan'))
+    When CEL expression '[x] == [x]' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: bound/list_of_bound_nan_ne_true
+
+    Given type_env parameter "x" is celpy.celtypes.DoubleType
+    and bindings parameter "x" is celpy.celtypes.DoubleType(source=float('nan'))
+    When CEL expression '[x] != [x]' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+@wip
+Scenario: bound/bound_list_nan_eq_self_false
+
+    Given type_env parameter "x" is celpy.celtypes.ListType
+    and bindings parameter "x" is [celpy.celtypes.DoubleType(source=float('nan'))]
+    When CEL expression 'x == x' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+@wip
+Scenario: bound/bound_list_nan_ne_self_true
+
+    Given type_env parameter "x" is celpy.celtypes.ListType
+    and bindings parameter "x" is [celpy.celtypes.DoubleType(source=float('nan'))]
+    When CEL expression 'x != x' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
+
+Scenario: bound/bound_map_nan_eq_self_false
+
+    Given type_env parameter "x" is celpy.celtypes.MapType
+    and bindings parameter "x" is celpy.celtypes.MapType({'a': celpy.celtypes.DoubleType(source=float('nan'))})
+    When CEL expression 'x == x' is evaluated
+    Then value is celpy.celtypes.BoolType(source=False)
+
+Scenario: bound/bound_map_nan_ne_self_true
+
+    Given type_env parameter "x" is celpy.celtypes.MapType
+    and bindings parameter "x" is celpy.celtypes.MapType({'a': celpy.celtypes.DoubleType(source=float('nan'))})
+    When CEL expression 'x != x' is evaluated
+    Then value is celpy.celtypes.BoolType(source=True)
 

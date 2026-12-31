@@ -45,19 +45,19 @@ Scenario: index_of/nomatch
     Then value is celpy.celtypes.BoolType(source=True)
 
 @wip
-Scenario: index_of/empty_index
+Scenario: index_of/empty_index_offset
 
     When CEL expression "'tacocat'.indexOf('', 3) == 3" is evaluated
     Then value is celpy.celtypes.BoolType(source=True)
 
 @wip
-Scenario: index_of/char_index
+Scenario: index_of/char_index_offset
 
     When CEL expression "'tacocat'.indexOf('a', 3) == 5" is evaluated
     Then value is celpy.celtypes.BoolType(source=True)
 
 @wip
-Scenario: index_of/string_index
+Scenario: index_of/string_index_offset
 
     When CEL expression "'tacocat'.indexOf('at', 3) == 5" is evaluated
     Then value is celpy.celtypes.BoolType(source=True)

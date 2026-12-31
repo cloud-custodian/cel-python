@@ -39,7 +39,6 @@ Scenario: namespace/self_eval_container_lookup_unchecked
 
 # namespace_shadowing -- Variable shadowing in comprehensions
 
-@wip
 Scenario: namespace_shadowing/basic
 
     Given type_env parameter "com.example.y" is celpy.celtypes.BoolType
