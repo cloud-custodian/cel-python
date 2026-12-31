@@ -2601,16 +2601,23 @@ class Evaluator(lark.visitors.Interpreter[Result]):
                     )
             return result_value
 
-        elif child.data in ("dot_ident", "dot_ident_arg"):
-            # "." IDENT ["(" [exprlist] ")"]
+        elif child.data == "dot_ident_arg":
+            # "." IDENT "(" [exprlist] ")"
+            # All functions are in the root scope. The leading "." makes no difference.
+            values = self.visit_children(child)
+            name_token = cast(lark.Token, values[0])
+            return self.function_eval(
+                name_token,
+                cast(Iterable[Result], values[1]) if len(values) == 2 else None,
+            )
+
+        elif child.data == "dot_ident":
+            # "." IDENT
             # Leading "." means the name is resolved in the root scope **only**.
             # No searching through alternative packages.
-            # len(child) == 1 -- "." IDENT
-            # len(child) == 2 -- "." IDENT "(" exprlist ")" -- TODO: Implement dot_ident_arg.
             values = self.visit_children(child)
             name_token = cast(lark.Token, values[0])
             # Should not be a Function, should only be a Result
-            # TODO: implement dot_ident_arg using ``function_eval()``, which should match this code.
             try:
                 result_value = cast(
                     Result, self.ident_value(name_token.value, root_scope=True)
