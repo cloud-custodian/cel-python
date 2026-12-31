@@ -3555,7 +3555,7 @@ class Phase1Transpiler(lark.visitors.Visitor_Recursive):
                     dedent("""\
                     # ident_arg has:
                     ex_${n}_h = lambda activation: ${exprlist}
-                    ex_${n} = lambda activation: not isinstance(celpy.evaluation.result(activation, ex_${n}_h), CELEvalError)
+                    ex_${n} = lambda activation: celpy.celtypes.BoolType(not isinstance(celpy.evaluation.result(activation, ex_${n}_h), CELEvalError))
                     """)
                 )
                 tree.checked_exception = (

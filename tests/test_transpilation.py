@@ -261,7 +261,7 @@ macro_has_params = [
         dedent("""\
         # ident_arg has:
         ex_9_h = lambda activation: celpy.celtypes.MapType([(celpy.celtypes.StringType('n'), celpy.celtypes.IntType(355)), (celpy.celtypes.StringType('d'), celpy.celtypes.IntType(113))]).get('n')
-        ex_9 = lambda activation: not isinstance(celpy.evaluation.result(activation, ex_9_h), CELEvalError)
+        ex_9 = lambda activation: celpy.celtypes.BoolType(not isinstance(celpy.evaluation.result(activation, ex_9_h), CELEvalError))
         CEL = celpy.evaluation.result(base_activation, ex_9)"""),
         celtypes.BoolType(True),
         "has(_._)",
@@ -271,7 +271,7 @@ macro_has_params = [
         dedent("""\
         # ident_arg has:
         ex_9_h = lambda activation: celpy.celtypes.MapType([(celpy.celtypes.StringType('n'), celpy.celtypes.IntType(355)), (celpy.celtypes.StringType('d'), celpy.celtypes.IntType(113))]).get('nope')
-        ex_9 = lambda activation: not isinstance(celpy.evaluation.result(activation, ex_9_h), CELEvalError)
+        ex_9 = lambda activation: celpy.celtypes.BoolType(not isinstance(celpy.evaluation.result(activation, ex_9_h), CELEvalError))
         CEL = celpy.evaluation.result(base_activation, ex_9)"""),
         celtypes.BoolType(False),
         "has(_._)",
