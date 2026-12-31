@@ -94,6 +94,10 @@ dev = [
     "types-toml>=0.10.8",
     "ipykernel>=7.2.0",
 ]
+fuzz = [
+    "hypothesis>=6.150.0",
+    "pytest>=9.0.3",
+]
 
 # Python 3.15 support depends on Google RE2 offering pre-built binaries for MacOS.
 [tool.tox]
@@ -117,6 +121,12 @@ commands = [
 [tool.tox.env.tools]
 description = "conformance suite conversion tools"
 commands = [["pytest", "-vv", "tools", "--cov=tools", "--cov-report=term-missing"]]
+
+[tool.tox.env.fuzz]
+description = "comparison of generated expressions with cel-go, needs Go"
+dependency_groups = ["fuzz"]
+pass_env = ["CEL_FUZZ_EXAMPLES", "GO*"]
+commands = [["pytest", "fuzz/compare_cel_go.py", { replace = "posargs", extend = true }]]
 
 [tool.tox.env.wip]
 description = "work-in-progress test suite"
