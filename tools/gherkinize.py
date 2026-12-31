@@ -39,7 +39,7 @@ Synopsis
 ..  option:: source
 
     A source  ``.textproto`` file.
-    This is often the path to a file in a local download of https://github.com/google/cel-spec/tree/master/tests/simple/testdata.
+    This is often the path to a file in a local download of https://github.com/cel-expr/cel-conformance/tree/main/tests/simple/testdata.
 
     A URL for the source is **not** supported.
 
@@ -53,7 +53,7 @@ Files
 -----
 
 :source:
-    A ``.textproto`` test case file from the ``cel-spec`` repository.
+    A ``.textproto`` test case file from the ``cel-conformance`` repository.
 
 :output:
     A ``.feature`` file with the same stem as the source file is written to the output directory.
@@ -861,7 +861,7 @@ class CELTimestamp(CELValue):
             self.nanos = nanos
             super().__init__(None)
         self.value = datetime.fromtimestamp(self.seconds, tz=timezone.utc) + timedelta(
-            microseconds=(self.nanos / 1000)
+            microseconds=self.nanos // 1000
         )
 
     @staticmethod

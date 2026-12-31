@@ -2,7 +2,7 @@
 Tools to Create the Conformance Test Suite
 ##########################################
 
-The conformance test files originate from the https://github.com/google/cel-spec repository.
+The conformance test files originate from the https://github.com/cel-expr/cel-conformance repository.
 They are all Protobuf messages, serialized into ``textproto``, like this:
 
 ..  code-block:: protobuf
@@ -31,7 +31,7 @@ Usage
 Gherkin generation is controlled by a ``Makefile`` in the ``features`` directory which provides
 two commands:
 
--   ``make all`` checks the cel-spec repository for ``.textproto`` files, copies them to the local
+-   ``make all`` checks the cel-conformance repository for ``.textproto`` files, copies them to the local
     ``features`` directory, and converts them to ``.features`` files.
 
 -   ``make clean`` removes the ``.feature`` and ``.textproto`` files.
@@ -44,15 +44,15 @@ The underlying command runs the gherkinize.py script for each ``.textproto`` fil
 
 This parses a source ``.textproto`` file and generates an equivalent ``.feature`` file.
 
-A good way to use this is to do a checkout from https://github.com/google/cel-spec into an adjacent
-directory. By default, the Makefile looks for ``<repo>/../../google/cel-spec`` but the location can
-be overridden with the ``CEL_SPEC_PATH`` environment variable.
+A good way to use this is to do a checkout from https://github.com/cel-expr/cel-conformance into an
+adjacent directory. By default, the Makefile looks for ``<repo>/../cel-expr/cel-conformance`` but the
+location can be overridden with the ``CEL_CONFORMANCE_PATH`` environment variable.
 
 refresh_spec.py
 ===============
 
-This script executes a number of **git** commands to pull the most recent
-tag for the google/cel-spec project.
+This script executes a number of **git** commands to check out the most recent
+tag for the cel-expr/cel-conformance project.
 
 gherkinize.py
 =============

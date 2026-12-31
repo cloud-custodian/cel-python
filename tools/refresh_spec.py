@@ -14,7 +14,9 @@
 # See the License for the specific language governing permissions and limitations under the License.
 
 """
-Run the GIT commands to refresh the CEL specification and conformance test suite.
+Run the GIT commands to refresh the CEL conformance test suite.
+
+This checks out the most recent release, so that the test cases come from exactly that tag.
 
 Synopsis::
 
@@ -22,9 +24,9 @@ Synopsis::
 
 Environment Variables:
 
-:CEL_SPEC_PATH:
-    Location of the google/cel-spec repository.
-    The default path is ``../google/cel-spec``.
+:CEL_CONFORMANCE_PATH:
+    Location of the cel-expr/cel-conformance repository.
+    The default path is ``../cel-expr/cel-conformance``.
 
 """
 
@@ -58,14 +60,17 @@ def tag_filter(stdout: str) -> Iterator[tuple[int, int, int, str]]:
 
 def main() -> None:
     base = Path(
-        os.environ.get("CEL_SPEC_PATH", Path.cwd().parent / "google" / "cel-spec")
+        os.environ.get(
+            "CEL_CONFORMANCE_PATH",
+            Path.cwd().parent / "cel-expr" / "cel-conformance",
+        )
     )
+    shell("git fetch --tags origin", cwd=base)
     tags_process = shell("git tag --list", cwd=base)
     _major, _minor, _patch, max_tag = max(tag_filter(tags_process.stdout))
-    print(f"Fetching tag {max_tag}")
-    pull_process = shell(f"git pull origin tag {max_tag}", cwd=base)
-    print(pull_process.stdout)
-    log_process = shell("git log -n 1 --oneline --tags", cwd=base)
+    print(f"Checking out tag {max_tag}")
+    shell(f"git checkout --detach {max_tag}", cwd=base)
+    log_process = shell("git log -n 1 --oneline", cwd=base)
     print(f"Last commit: {log_process.stdout}")
 
 

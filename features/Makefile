@@ -13,9 +13,9 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and limitations under the License.
 
-# Builds feature files from cel-spec textproto definitions.
-# Either have https://github.com/google/cel-spec checked out adjacent to cel-python
-# OR set CEL_SPEC_PATH to be location of the cel-spec project.
+# Builds feature files from cel-conformance textproto definitions.
+# Either have https://github.com/cel-expr/cel-conformance checked out adjacent to cel-python
+# OR set CEL_CONFORMANCE_PATH to be location of the cel-conformance project.
 
 HELP_TEXT := ""
 HELP_TEXT += "Available commands:\n"
@@ -26,8 +26,8 @@ help:
 
 HERE := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 TOOLS = $(HERE)../tools
-CEL_SPEC_PATH ?= $(HERE)../../../google/cel-spec
-CEL_SIMPLE_TESTDATA ?= $(CEL_SPEC_PATH)/tests/simple/testdata
+CEL_CONFORMANCE_PATH ?= $(HERE)../../cel-expr/cel-conformance
+CEL_SIMPLE_TESTDATA ?= $(CEL_CONFORMANCE_PATH)/tests/simple/testdata
 
 # This is most -- but not all -- the feature files.
 # These are built from textproto files to assure conformance with CEL-SPEC.
@@ -45,17 +45,20 @@ FEATURES = \
 	fp_math.feature \
 	integer_math.feature \
 	lists.feature \
+	lists_ext.feature \
 	logic.feature \
 	macros.feature \
 	macros2.feature \
 	math_ext.feature \
 	namespace.feature \
+	network_ext.feature \
 	optionals.feature \
 	parse.feature \
 	plumbing.feature \
 	proto2.feature \
 	proto2_ext.feature \
 	proto3.feature \
+	sets_ext.feature \
 	string.feature \
 	string_ext.feature \
 	timestamps.feature \
@@ -76,9 +79,9 @@ all : $(FEATURES) git.log
 
 HELP_TEXT += "  git.log        creates a git.log file with the last 5 lines of the git log\n"
 git.log :
-	cd $(CEL_SPEC_PATH) && git log --format=oneline --abbrev-commit -n 5 --decorate=full > $(HERE)$@
+	cd $(CEL_CONFORMANCE_PATH) && git log --format=oneline --abbrev-commit -n 5 --decorate=full > $(HERE)$@
 
-HELP_TEXT += "  %.textproto    copies the .textproto from the cel-spec directory\n"
+HELP_TEXT += "  %.textproto    copies the .textproto from the cel-conformance directory\n"
 %.textproto : $(CEL_SIMPLE_TESTDATA)/%.textproto
 	cp $(CEL_SIMPLE_TESTDATA)/$@ $@
 
