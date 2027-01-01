@@ -358,7 +358,6 @@ Scenario: eq_literal/not_eq_dyn_string_null
     When CEL expression "dyn('') == null" is evaluated
     Then value is celpy.celtypes.BoolType(source=False)
 
-@wip
 Scenario: eq_literal/not_eq_dyn_timestamp_null
 
     When CEL expression 'dyn(timestamp(0)) == null' is evaluated

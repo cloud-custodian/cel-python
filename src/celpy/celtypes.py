@@ -1152,6 +1152,12 @@ class TimestampType(datetime.datetime):
 
     TZ_ALIASES: ClassVar[dict[str, str]] = {}
 
+    EPOCH: ClassVar[datetime.datetime] = datetime.datetime(
+        1970, 1, 1, tzinfo=datetime.timezone.utc
+    )
+    MinSeconds = -62135596800  # 0001-01-01T00:00:00Z
+    MaxSeconds = 253402300799  # 9999-12-31T23:59:59Z
+
     def __new__(  # noqa: PYI034
         cls: type["TimestampType"],
         source: int | str | datetime.datetime,
@@ -1178,6 +1184,16 @@ class TimestampType(datetime.datetime):
             if not ts.tzinfo:
                 ts = ts.replace(tzinfo=datetime.timezone.utc)
             return ts
+
+        elif (
+            isinstance(source, int)
+            and not isinstance(source, (bool, BoolType, UintType))
+            and not (args or kwargs)
+        ):
+            # Seconds since 1970-01-01T00:00:00Z
+            if not (cls.MinSeconds <= source <= cls.MaxSeconds):
+                raise ValueError(f"range error: {source}")
+            return cls(cls.EPOCH + datetime.timedelta(seconds=source))
 
         elif isinstance(source, str):
             # Use ``pendulum`` to try a variety of text formats.

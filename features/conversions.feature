@@ -586,7 +586,6 @@ Scenario: identity/duration
     When CEL expression "duration(duration('100s')) == duration('100s')" is evaluated
     Then value is celpy.celtypes.BoolType(source=True)
 
-@wip
 Scenario: identity/timestamp
 
     When CEL expression 'timestamp(timestamp(1000000000)) == timestamp(1000000000)' is evaluated
