@@ -2668,9 +2668,12 @@ def test_negative_list_index_in_expression():
             program.evaluate({})
 
 
-def test_macros_over_null():
+@pytest.mark.parametrize(
+    "runner_class", [celpy.InterpretedRunner, celpy.CompiledRunner]
+)
+def test_macros_over_null(runner_class):
     """A macro or size() applied to null is a CEL error, not a Python exception."""
-    env = celpy.Environment()
+    env = celpy.Environment(runner_class=runner_class)
 
     for expression in (
         "x.exists(i, i == 1)",
@@ -2693,3 +2696,28 @@ def test_macros_over_null():
     assert program.evaluate(
         {"x": celtypes.ListType([celtypes.IntType(1)])}
     ) == celtypes.BoolType(True)
+
+
+@pytest.mark.parametrize(
+    "runner_class", [celpy.InterpretedRunner, celpy.CompiledRunner]
+)
+@pytest.mark.parametrize(
+    "value",
+    [celtypes.StringType("abc"), celtypes.BytesType(b"abc"), celtypes.IntType(3)],
+)
+@pytest.mark.parametrize(
+    "macro",
+    [
+        "exists(i, true)",
+        "exists_one(i, true)",
+        "all(i, true)",
+        "map(i, i)",
+        "filter(i, true)",
+    ],
+)
+def test_macros_over_scalar(runner_class, value, macro):
+    """A macro applies to a list or a map; a string, bytes or a number is an error."""
+    env = celpy.Environment(runner_class=runner_class)
+    program = env.program(env.compile(f"x.{macro}"))
+    with pytest.raises(CELEvalError):
+        program.evaluate({"x": value})

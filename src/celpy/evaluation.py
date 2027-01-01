@@ -2861,6 +2861,23 @@ def result(activation: Activation, cel_expr: Callable[[Activation], Result]) -> 
     return value
 
 
+def macro_range(
+    activation: Activation,
+    cel_gen: Callable[[Activation], Iterable[Activation]],
+) -> Iterable[Activation]:
+    """
+    The list or map a macro applies to.
+
+    Python can iterate over a string or bytes; CEL can't.
+    These, null, and the other scalar types raise a :exc:`TypeError`.
+    (This is captured and becomes a :exc:`CELEvalError` Result.)
+    """
+    source = cel_gen(activation)
+    if not isinstance(source, Iterable) or isinstance(source, (str, bytes)):
+        raise TypeError(f"no such overload: macro on {source!r}")
+    return source
+
+
 def macro_map(
     activation: Activation,
     bind_variable: str,
@@ -2870,7 +2887,7 @@ def macro_map(
     """The results of a source.map(v, expr) macro: a list of values."""
     activations = (
         activation.nested_activation(vars={bind_variable: cast(Result, _value)})
-        for _value in cel_gen(activation)
+        for _value in macro_range(activation, cel_gen)
     )
     return celpy.celtypes.ListType(map(cel_expr, activations))
 
@@ -2883,7 +2900,7 @@ def macro_filter(
 ) -> Result:
     """The results of a source.filter(v, expr) macro: a list of values."""
     r: list[celpy.celtypes.Value] = []
-    for value in cel_gen(activation):
+    for value in macro_range(activation, cel_gen):
         f = cel_expr(
             activation.nested_activation(vars={bind_variable: cast(Result, value)})
         )
@@ -2906,7 +2923,7 @@ def macro_exists_one(
     count = 0
     activations = (
         activation.nested_activation(vars={bind_variable: cast(Result, _value)})
-        for _value in cel_gen(activation)
+        for _value in macro_range(activation, cel_gen)
     )
     for result in filter(cel_expr, activations):
         count += 1 if bool(result) else 0
@@ -2922,7 +2939,7 @@ def macro_exists(
     """The results of a source.exists(v, expr) macro: a list of values."""
     activations = (
         activation.nested_activation(vars={bind_variable: cast(Result, _value)})
-        for _value in cel_gen(activation)
+        for _value in macro_range(activation, cel_gen)
     )
     return celpy.celtypes.BoolType(
         reduce(
@@ -2945,7 +2962,7 @@ def macro_all(
     """The results of a source.all(v, expr) macro: a list of values."""
     activations = (
         activation.nested_activation(vars={bind_variable: cast(Result, _value)})
-        for _value in cel_gen(activation)
+        for _value in macro_range(activation, cel_gen)
     )
     return celpy.celtypes.BoolType(
         reduce(
