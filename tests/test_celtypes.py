@@ -138,10 +138,32 @@ def test_int_type():
     assert IntType(DoubleType(1.9)) == IntType(1)
     assert IntType(DoubleType(-123.456)) == IntType(-123)
     assert IntType(TimestampType("2009-02-13T23:31:30Z")) == 1234567890
-    assert IntType("0x2a") == 42
-    assert IntType("-0x2a") == -42
+    for invalid in (
+        "0x2a",
+        "-0x2a",
+        "0X2a",
+        "-0X2a",
+        StringType("0x10"),
+        StringType("-0x10"),
+        "1_000",
+        " 5 ",
+        "5\n",
+        "٢",
+        "",
+        "-",
+        "+",
+    ):
+        with pytest.raises(ValueError):
+            IntType(invalid)
     assert IntType("42") == 42
     assert IntType("-42") == -42
+    assert IntType("+5") == 5
+    assert IntType("9223372036854775807") == 9223372036854775807
+    assert IntType("-9223372036854775808") == -9223372036854775808
+    with pytest.raises(ValueError):
+        IntType("9223372036854775808")
+    with pytest.raises(ValueError):
+        IntType("-9223372036854775809")
     with pytest.raises(ValueError):
         IntType(9223372036854775807) + IntType(1)
     with pytest.raises(ValueError):
@@ -188,12 +210,30 @@ def test_uint_type():
     with pytest.raises(ValueError):
         assert UintType(DoubleType(-123.456)) == UintType(-123)
     assert UintType(TimestampType("2009-02-13T23:31:30Z")) == 1234567890
-    assert UintType("0x2a") == 42
-    with pytest.raises(ValueError):
-        assert UintType("-0x2a") == -42
+    for invalid in (
+        "0x2a",
+        "0X2a",
+        "-0x2a",
+        StringType("0x10"),
+        StringType("0X10"),
+        "1_0",
+        " 5 ",
+        "5\n",
+        "+5",
+        "-1",
+        "-42",
+        "٢",
+        "",
+        "-",
+        "+",
+    ):
+        with pytest.raises(ValueError):
+            UintType(invalid)
     assert UintType("42") == 42
+    assert UintType("0") == 0
+    assert UintType("18446744073709551615") == 18446744073709551615
     with pytest.raises(ValueError):
-        assert UintType("-42") == -42
+        UintType("18446744073709551616")
     with pytest.raises(ValueError):
         UintType(18446744073709551615) + UintType(1)
     with pytest.raises(ValueError):

@@ -186,7 +186,10 @@ class C7N_Rewriter:
                 f"timestamp({value})",
                 f"{C7N_Rewriter.now} - duration({C7N_Rewriter.age_to_duration(sentinel)})",
             ),
-            "integer": lambda sentinel, value: (sentinel, f"int({value})"),
+            "integer": lambda sentinel, value: (
+                sentinel,
+                f"int(normalize(string({value})))",
+            ),
             "expiration": lambda sentinel, value: (
                 f"{C7N_Rewriter.now} + duration({C7N_Rewriter.age_to_duration(sentinel)})",
                 f"timestamp({value})",

@@ -275,6 +275,46 @@ def test_environment(mock_parser, mock_runner, mock_activation):
     assert mock_runner.mock_calls == [call(e, sentinel.AST, [sentinel.Function])]
     assert e.annotations[sentinel.variable] == celpy.celtypes.UintType
 
+
+@pytest.mark.parametrize("runner_class", [celpy.InterpretedRunner, celpy.CompiledRunner])
+def test_int_and_uint_string_conversions_strict_base10(runner_class):
+    env = celpy.Environment(runner_class=runner_class)
+    for expr in (
+        "int('0x10')",
+        "int('-0x10')",
+        "int('0X10')",
+        "int('-0X10')",
+        "int('1_000')",
+        "int(' 5 ')",
+        "int('5\\n')",
+        "int('٢')",
+        "int('')",
+        "int('-')",
+        "int('+')",
+        "uint('0x10')",
+        "uint('0X10')",
+        "uint('-0x10')",
+        "uint('1_0')",
+        "uint(' 5 ')",
+        "uint('5\\n')",
+        "uint('+5')",
+        "uint('-1')",
+        "uint('٢')",
+        "uint('')",
+    ):
+        prog = env.program(env.compile(expr))
+        with pytest.raises(celpy.CELEvalError):
+            prog.evaluate({})
+    assert env.program(env.compile("0x10")).evaluate({}) == celpy.celtypes.IntType(16)
+    assert env.program(env.compile("-0x10")).evaluate({}) == celpy.celtypes.IntType(-16)
+    assert env.program(env.compile("0x10u")).evaluate({}) == celpy.celtypes.UintType(16)
+    assert env.program(env.compile("0x10U")).evaluate({}) == celpy.celtypes.UintType(16)
+    assert env.program(env.compile("42u")).evaluate({}) == celpy.celtypes.UintType(42)
+    assert env.program(env.compile("int('42')")).evaluate({}) == celpy.celtypes.IntType(42)
+    assert env.program(env.compile("int('-42')")).evaluate({}) == celpy.celtypes.IntType(-42)
+    assert env.program(env.compile("int('+5')")).evaluate({}) == celpy.celtypes.IntType(5)
+    assert env.program(env.compile("uint('42')")).evaluate({}) == celpy.celtypes.UintType(42)
+
     # OLD DESIGN
     # act = e.activation()
     # assert act == mock_activation.return_value

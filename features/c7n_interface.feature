@@ -362,7 +362,7 @@ Scenario Outline: -   'integer' -- ``sentinel, int(str(value).strip())``
     And resource value <document>
     When CEL filter is built and evaluated
     Then result is <expected>
-    And CEL text is int(resource["ProvisionedThroughput"]["ReadCapacityUnits"]) != 0
+    And CEL text is int(normalize(string(resource["ProvisionedThroughput"]["ReadCapacityUnits"]))) != 0
 
 Examples: integer True
     | expected | document |

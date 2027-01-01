@@ -303,7 +303,7 @@ def test_value_to_cel_non_bool():
     )
     assert (
         C7N_Rewriter.value_to_cel("key", "gt", 42, value_type="integer")
-        == "int(key) > 42"
+        == "int(normalize(string(key))) > 42"
     )
     assert (
         C7N_Rewriter.value_to_cel("key", "gt", 42, value_type="expiration")
