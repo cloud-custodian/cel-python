@@ -162,6 +162,54 @@ def test_boolean_decorator():
     assert mock_operation(True, eval_error) == eval_error
 
 
+RUNNERS = [celpy.InterpretedRunner, celpy.CompiledRunner]
+ORDER_VALUES = {
+    "native_true": True,
+    "native_int": 2,
+    "native_float": 2.5,
+}
+
+
+@pytest.mark.parametrize("runner_class", RUNNERS)
+@pytest.mark.parametrize("operator", ["<", "<=", ">", ">="])
+@pytest.mark.parametrize("bool_value", ["true", "native_true"])
+@pytest.mark.parametrize("number", ["2", "2u", "2.5", "native_int", "native_float"])
+def test_order_refuses_bool_and_number(
+    monkeypatch, runner_class, operator, bool_value, number
+):
+    # Each runner needs its own class of tree, and the parser is shared.
+    monkeypatch.setattr(celparser.CELParser, "CEL_PARSER", None)
+    env = celpy.Environment(runner_class=runner_class)
+    for left, right in ((bool_value, number), (number, bool_value)):
+        program = env.program(env.compile(f"{left} {operator} {right}"))
+        with pytest.raises(CELEvalError):
+            program.evaluate(ORDER_VALUES)
+
+
+@pytest.mark.parametrize("runner_class", RUNNERS)
+@pytest.mark.parametrize(
+    "source, expected",
+    [
+        ("false < true", True),
+        ("true <= true", True),
+        ("false > true", False),
+        ("false >= true", False),
+        ("false < native_true", True),
+        ("native_true >= true", True),
+        ("1 < native_int", True),
+        ("1u < native_float", True),
+        ("1.5 < native_int", True),
+        ("native_int > 1.5", True),
+        ("true < 2 || true", True),
+    ],
+)
+def test_order_of_bools_and_of_numbers(monkeypatch, runner_class, source, expected):
+    monkeypatch.setattr(celparser.CELParser, "CEL_PARSER", None)
+    env = celpy.Environment(runner_class=runner_class)
+    result = env.program(env.compile(source)).evaluate(ORDER_VALUES)
+    assert result == celtypes.BoolType(expected)
+
+
 def test_operator_in():
     """
     Was a separate function.

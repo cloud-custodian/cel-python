@@ -495,20 +495,42 @@ def function_getSeconds(
     return celpy.celtypes.IntType(ts.getSeconds(tz_name))
 
 
+def ordering(function: Callable[..., Any]) -> Callable[..., Any]:
+    """
+    Wraps an ordering operator to refuse a bool and a value that is not a bool.
+
+    Python's ``bool`` and :py:class:`celpy.celtypes.BoolType` are both subclasses of ``int``,
+    so ``true < 2`` has an answer in Python. In CEL, a bool has an order with a bool only. See
+    https://github.com/cel-expr/cel-spec/blob/master/doc/langdef.md#ordering
+
+    :param function: One of the operator.lt, operator.gt, etc. comparison functions
+    :return: Decorated function that raises a TypeError when only one operand is a bool.
+    """
+
+    @wraps(function)
+    def ordering_function(a: Any, b: Any) -> Any:
+        bool_types = (bool, celpy.celtypes.BoolType)
+        if isinstance(a, bool_types) != isinstance(b, bool_types):
+            raise TypeError(f"no such overload: {type(a)} and {type(b)}")
+        return function(a, b)
+
+    return ordering_function
+
+
 def bool_lt(a: Result, b: Result) -> Result:
-    return boolean(operator.lt)(a, b)
+    return boolean(ordering(operator.lt))(a, b)
 
 
 def bool_le(a: Result, b: Result) -> Result:
-    return boolean(operator.le)(a, b)
+    return boolean(ordering(operator.le))(a, b)
 
 
 def bool_gt(a: Result, b: Result) -> Result:
-    return boolean(operator.gt)(a, b)
+    return boolean(ordering(operator.gt))(a, b)
 
 
 def bool_ge(a: Result, b: Result) -> Result:
-    return boolean(operator.ge)(a, b)
+    return boolean(ordering(operator.ge))(a, b)
 
 
 def bool_eq(a: Result, b: Result) -> Result:
