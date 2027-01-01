@@ -118,17 +118,17 @@ KNOWN = [
         outcomes("error", "value", r"!\s*\(*\s*!|-\s*\(*\s*-"),
     ),
     Known(
-        "cel-go changes each line break in a string to a line feed",
+        "cel-go changes each line break in a string to a line feed (cel-spec#490)",
         "'''a\r\nb'''",
         carriage_return,
     ),
     Known(
-        "cel-go accepts a key two times in a map",
+        "cel-go accepts a key two times in a map (cel-go#1348)",
         "{'a': 1, 'a': 2}",
         duplicate_key,
     ),
     Known(
-        "cel-go gives false for an order between NaN and another type",
+        "cel-go gives false for an order between NaN and another type (cel-go#1647)",
         "0.0 / 0.0 > 'a'",
         outcomes("error", "value", r"/.*[<>]|[<>].*/"),
     ),

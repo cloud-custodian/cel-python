@@ -10,6 +10,7 @@ It is not part of ``make test`` or of the CI jobs. It needs `Go`_ 1.24 or later.
 
 .. _hypothesis: https://hypothesis.readthedocs.io/
 .. _cel-go: https://github.com/cel-expr/cel-go
+.. _cel-spec: https://github.com/cel-expr/cel-spec
 .. _Go: https://go.dev/doc/install
 
 Usage
@@ -53,7 +54,8 @@ The message has the expression and the three results. There are three cases:
 1.  cel-python is wrong. Correct it, or make an issue and add an entry with its number to
     ``known_differences.py``.
 
-2.  cel-go is wrong, or does something that the specification does not have. Add an entry that says so.
+2.  cel-go is wrong, or does something that the specification does not have. Add an entry that says so,
+    with the number of an issue for `cel-go`_ or `cel-spec`_. Write it as ``cel-go#1348``.
 
 3.  ``test_known_difference_is_still_there`` fails. A correction removed the difference: remove the entry.
 
