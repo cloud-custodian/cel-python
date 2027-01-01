@@ -192,6 +192,36 @@ def test_operator_in():
     assert operator_in(celtypes.IntType(42), eval_error) == eval_error
 
 
+def test_operator_index():
+    """
+    CEL lists are indexed from 0 and have no negative indexing, so a negative
+    index is out of bounds. Maps can have negative integer keys.
+    """
+    container = celtypes.ListType(
+        [
+            celtypes.IntType(42),
+            celtypes.IntType(6),
+            celtypes.IntType(7),
+        ]
+    )
+    assert operator_index(container, celtypes.IntType(0)) == celtypes.IntType(42)
+    assert operator_index(container, celtypes.UintType(2)) == celtypes.IntType(7)
+    with pytest.raises(IndexError):
+        operator_index(container, celtypes.IntType(-1))
+    with pytest.raises(IndexError):
+        operator_index(container, celtypes.IntType(3))
+
+    mapping = celtypes.MapType(
+        {
+            celtypes.IntType(-1): celtypes.StringType("minus one"),
+            celtypes.IntType(1): celtypes.StringType("one"),
+        }
+    )
+    assert operator_index(mapping, celtypes.IntType(-1)) == celtypes.StringType(
+        "minus one"
+    )
+
+
 @pytest.mark.skipif(
     "re2" not in celpy.evaluation.function_matches.__globals__, reason="Not using RE2"
 )
@@ -554,6 +584,31 @@ def test_macro_has_eval(monkeypatch):
     assert evaluator_0.macro_has_eval(sentinel.exprlist) == celpy.celtypes.BoolType(
         True
     )
+
+
+@pytest.mark.parametrize("runner_class", [celpy.InterpretedRunner, celpy.CompiledRunner])
+@pytest.mark.parametrize(
+    "source, expected",
+    [
+        ("has({'a': 1}.a)", celtypes.BoolType(True)),
+        ("has({}.a)", celtypes.BoolType(False)),
+        ("!has({'a': 1}.a)", celtypes.BoolType(False)),
+        ("!has({}.a)", celtypes.BoolType(True)),
+        ("has({'a': 1}.a) ? 1 : 2", celtypes.IntType(1)),
+        ("has({}.a) ? 1 : 2", celtypes.IntType(2)),
+        ("has({'a': 1}.a) && has({'b': 1}.b)", celtypes.BoolType(True)),
+        ("has({}.a) || has({'b': 1}.b)", celtypes.BoolType(True)),
+        ("string(has({'a': 1}.a))", celtypes.StringType("true")),
+    ],
+)
+def test_has_result_type(monkeypatch, runner_class, source, expected):
+    # Each runner needs its own class of tree, and the parser is shared.
+    monkeypatch.setattr(celparser.CELParser, "CEL_PARSER", None)
+    env = celpy.Environment(runner_class=runner_class)
+    result = env.program(env.compile(source)).evaluate({})
+    assert result == expected
+    # A native bool is equal to a BoolType, but `!` and `?:` refuse it.
+    assert type(result) is type(expected)
 
 
 # Many of the following tests all use :py:meth:`Evaluator.evaluate`.
@@ -2559,6 +2614,31 @@ def test_mapinits_bad():
 @pytest.mark.parametrize(
     "source, expected",
     [
+        ("{'a-b': 1}.`a-b`", 1),
+        ("{'a.b/c d': 1}.`a.b/c d`", 1),
+        ("{'in': {'b': 1}}.`in`.b", 1),
+        ("has({'a-b': 1}.`a-b`)", True),
+        ("has({'a-b': 1}.`b-a`)", False),
+    ],
+)
+def test_quoted_field(monkeypatch, runner_class, source, expected):
+    # Each runner needs its own class of tree, and the parser is shared.
+    monkeypatch.setattr(celparser.CELParser, "CEL_PARSER", None)
+    env = celpy.Environment(runner_class=runner_class)
+    assert env.program(env.compile(source)).evaluate({}) == expected
+
+
+@pytest.mark.parametrize("source", ["`a`", "{'a': 1}.`a$`", "{'': 1}.``", "[1].`map`(x, x)"])
+def test_quoted_field_syntax_error(source):
+    """Only the name of a field may have quotes."""
+    with pytest.raises(celpy.CELParseError):
+        celpy.Environment().compile(source)
+
+
+@pytest.mark.parametrize("runner_class", [celpy.InterpretedRunner, celpy.CompiledRunner])
+@pytest.mark.parametrize(
+    "source, expected",
+    [
         ("[1, 2,]", [1, 2]),
         ("[1,]", [1]),
         ("[,]", []),
@@ -2577,6 +2657,15 @@ def test_trailing_comma(monkeypatch, runner_class, source, expected):
 def test_trailing_comma_syntax_error(source):
     with pytest.raises(celpy.CELParseError):
         celpy.Environment().compile(source)
+
+
+def test_negative_list_index_in_expression():
+    """A negative index is an evaluation error, like one that is too large."""
+    env = celpy.Environment()
+    for expression in ("[1, 2, 3][-1]", "dyn([1, 2, 3])[-1]"):
+        program = env.program(env.compile(expression))
+        with pytest.raises(CELEvalError):
+            program.evaluate({})
 
 
 def test_macros_over_null():

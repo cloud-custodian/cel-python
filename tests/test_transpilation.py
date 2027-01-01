@@ -261,7 +261,7 @@ macro_has_params = [
         dedent("""\
         # ident_arg has:
         ex_9_h = lambda activation: celpy.celtypes.MapType([(celpy.celtypes.StringType('n'), celpy.celtypes.IntType(355)), (celpy.celtypes.StringType('d'), celpy.celtypes.IntType(113))]).get('n')
-        ex_9 = lambda activation: not isinstance(celpy.evaluation.result(activation, ex_9_h), CELEvalError)
+        ex_9 = lambda activation: celpy.celtypes.BoolType(not isinstance(celpy.evaluation.result(activation, ex_9_h), CELEvalError))
         CEL = celpy.evaluation.result(base_activation, ex_9)"""),
         celtypes.BoolType(True),
         "has(_._)",
@@ -271,7 +271,7 @@ macro_has_params = [
         dedent("""\
         # ident_arg has:
         ex_9_h = lambda activation: celpy.celtypes.MapType([(celpy.celtypes.StringType('n'), celpy.celtypes.IntType(355)), (celpy.celtypes.StringType('d'), celpy.celtypes.IntType(113))]).get('nope')
-        ex_9 = lambda activation: not isinstance(celpy.evaluation.result(activation, ex_9_h), CELEvalError)
+        ex_9 = lambda activation: celpy.celtypes.BoolType(not isinstance(celpy.evaluation.result(activation, ex_9_h), CELEvalError))
         CEL = celpy.evaluation.result(base_activation, ex_9)"""),
         celtypes.BoolType(False),
         "has(_._)",
@@ -588,31 +588,31 @@ member_dot_params = [
 member_item_params = [
     (
         '["hello", "world"][0]',
-        "CEL = celpy.evaluation.result(base_activation, lambda activation: operator.getitem(celpy.celtypes.ListType([celpy.celtypes.StringType('hello'), celpy.celtypes.StringType('world')]), celpy.celtypes.IntType(0)))",
+        "CEL = celpy.evaluation.result(base_activation, lambda activation: celpy.evaluation.operator_index(celpy.celtypes.ListType([celpy.celtypes.StringType('hello'), celpy.celtypes.StringType('world')]), celpy.celtypes.IntType(0)))",
         celtypes.StringType("hello"),
         "_.[_]",
     ),
     (
         '["hello", "world"][42]',
-        "CEL = celpy.evaluation.result(base_activation, lambda activation: operator.getitem(celpy.celtypes.ListType([celpy.celtypes.StringType('hello'), celpy.celtypes.StringType('world')]), celpy.celtypes.IntType(42)))",
+        "CEL = celpy.evaluation.result(base_activation, lambda activation: celpy.evaluation.operator_index(celpy.celtypes.ListType([celpy.celtypes.StringType('hello'), celpy.celtypes.StringType('world')]), celpy.celtypes.IntType(42)))",
         CELEvalError,
         "_.[_]",
     ),
     (
         '["hello", "world"][3.14]',
-        "CEL = celpy.evaluation.result(base_activation, lambda activation: operator.getitem(celpy.celtypes.ListType([celpy.celtypes.StringType('hello'), celpy.celtypes.StringType('world')]), celpy.celtypes.DoubleType(3.14)))",
+        "CEL = celpy.evaluation.result(base_activation, lambda activation: celpy.evaluation.operator_index(celpy.celtypes.ListType([celpy.celtypes.StringType('hello'), celpy.celtypes.StringType('world')]), celpy.celtypes.DoubleType(3.14)))",
         CELEvalError,
         "_.[_]",
     ),
     (
         '{"hello": "world"}["hello"]',
-        "CEL = celpy.evaluation.result(base_activation, lambda activation: operator.getitem(celpy.celtypes.MapType([(celpy.celtypes.StringType('hello'), celpy.celtypes.StringType('world'))]), celpy.celtypes.StringType('hello')))",
+        "CEL = celpy.evaluation.result(base_activation, lambda activation: celpy.evaluation.operator_index(celpy.celtypes.MapType([(celpy.celtypes.StringType('hello'), celpy.celtypes.StringType('world'))]), celpy.celtypes.StringType('hello')))",
         celtypes.StringType("world"),
         "_.[_]",
     ),
     (
         '{"hello": "world"}["world"]',
-        "CEL = celpy.evaluation.result(base_activation, lambda activation: operator.getitem(celpy.celtypes.MapType([(celpy.celtypes.StringType('hello'), celpy.celtypes.StringType('world'))]), celpy.celtypes.StringType('world')))",
+        "CEL = celpy.evaluation.result(base_activation, lambda activation: celpy.evaluation.operator_index(celpy.celtypes.MapType([(celpy.celtypes.StringType('hello'), celpy.celtypes.StringType('world'))]), celpy.celtypes.StringType('world')))",
         CELEvalError,
         "_.[_]",
     ),
