@@ -2075,8 +2075,8 @@ def test_primary_broken():
 
 
 def test_primary_dot_ident_arg(monkeypatch):
-    ident_value = Mock(return_value=sentinel.value)
-    monkeypatch.setattr(Evaluator, "ident_value", ident_value)
+    function_eval = Mock(return_value=sentinel.value)
+    monkeypatch.setattr(Evaluator, "function_eval", function_eval)
 
     tree = lark.Tree(
         data="primary",
@@ -2085,7 +2085,12 @@ def test_primary_dot_ident_arg(monkeypatch):
                 data="dot_ident_arg",
                 children=[
                     lark.Token("IDENT", "name"),
-                    lark.Tree(data="exprlist", children=[]),
+                    lark.Tree(
+                        data="exprlist",
+                        children=[
+                            lark.Tree("literal", [lark.Token("INT_LIT", "42")]),
+                        ],
+                    ),
                 ],
             )
         ],
@@ -2093,7 +2098,48 @@ def test_primary_dot_ident_arg(monkeypatch):
     )
     evaluator_0 = Evaluator(tree, activation=Mock())
     assert evaluator_0.primary(tree) == sentinel.value
-    assert ident_value.mock_calls == [call("name", root_scope=True)]
+    assert function_eval.mock_calls == [call("name", [celtypes.IntType(42)])]
+
+
+@pytest.mark.parametrize("runner_class", [celpy.InterpretedRunner, celpy.CompiledRunner])
+@pytest.mark.parametrize(
+    "source, expected",
+    [
+        (".size([1, 2])", celtypes.IntType(2)),
+        (".size([.size([1, 2])]) + 1", celtypes.IntType(2)),
+        (".int('5')", celtypes.IntType(5)),
+        (".answer()", celtypes.IntType(42)),
+        ("[1, 2].map(x, .size([x]))", [celtypes.IntType(1), celtypes.IntType(1)]),
+        ("true || .size(2 / 0) == 1", celtypes.BoolType(True)),
+    ],
+)
+def test_leading_dot_function(monkeypatch, runner_class, source, expected):
+    # Each runner needs its own class of tree, and the parser is shared.
+    monkeypatch.setattr(celparser.CELParser, "CEL_PARSER", None)
+    env = celpy.Environment(runner_class=runner_class)
+    program = env.program(
+        env.compile(source), functions={"answer": lambda: celtypes.IntType(42)}
+    )
+    assert program.evaluate({}) == expected
+
+
+@pytest.mark.parametrize("runner_class", [celpy.InterpretedRunner, celpy.CompiledRunner])
+@pytest.mark.parametrize(
+    "source, cause",
+    [
+        (".size(2 / 0)", "ZeroDivisionError"),
+        (".size(1)", "TypeError"),
+        (".size()", "TypeError"),
+        (".nope(1)", "KeyError"),
+    ],
+)
+def test_leading_dot_function_error(monkeypatch, runner_class, source, cause):
+    # Each runner needs its own class of tree, and the parser is shared.
+    monkeypatch.setattr(celparser.CELParser, "CEL_PARSER", None)
+    env = celpy.Environment(runner_class=runner_class)
+    with pytest.raises(CELEvalError) as caught:
+        env.program(env.compile(source)).evaluate({})
+    assert cause in repr(caught.value)
 
 
 def test_primary_dot_ident(monkeypatch):
