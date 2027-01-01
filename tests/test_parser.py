@@ -406,6 +406,31 @@ def test_error_text(parser):
     ]
 
 
+@mark.parametrize("source", ["!-x", "!-(1)", "-!x", "!!-x", "--!x", "! -x"])
+def test_mixed_unary_operators(parser, source):
+    """
+    Unary = Member | "!" {"!"} Member | "-" {"-"} Member
+
+    https://github.com/cel-expr/cel-spec/blob/master/doc/langdef.md#syntax
+    """
+    with raises(CELParseError):
+        parser.parse(source)
+
+
+@mark.parametrize(
+    "source, expected",
+    [
+        ("!!x", "! ! x"),
+        ("---x", "- - - x"),
+        ("!-1", "! -1"),  # "-1" is a literal.
+        ("!(-x)", "! (- x)"),
+        ("-(!x)", "- (! x)"),
+    ],
+)
+def test_unary_operators(parser, source, expected):
+    assert DumpAST.display(parser.parse(source)) == expected
+
+
 def test_dump_ast(parser):
     """
     GIVEN parsed AST; WHEN dump; THEN results reflect the source.

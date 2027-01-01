@@ -70,10 +70,15 @@ multiplication_mod : multiplication "%"
 // Option 1: zero or more token nodes; requires some care to handle sequence of operations.
 //unary          : [unary_not | unary_neg]* member
 
-// Option 2: separate expressions; doesn't maintain type safetly, allows ~!~!~!~!~x syntax which isn't really ideal.
+// Option 2: separate expressions. "!!x" and "--x" are valid, a mix of the two is not: "!-x", "-!x".
+// "logical_not" and "negate" have the names of the ANTLR grammar. In the AST, each is a "unary".
 unary          : member
-               | unary_not unary
-               | unary_neg unary
+               | unary_not logical_not
+               | unary_neg negate
+logical_not    : member -> unary
+               | unary_not logical_not -> unary
+negate         : member -> unary
+               | unary_neg negate -> unary
 
 unary_not      : "!"
 unary_neg      : "-"
