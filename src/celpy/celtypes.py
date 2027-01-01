@@ -1467,6 +1467,13 @@ class DurationType(datetime.timedelta):
             return TimestampType(result_value)
         return DurationType(result_value)
 
+    def __sub__(self, other: Any) -> "DurationType":
+        """Duration - Duration -> Duration"""
+        result_value = super().__sub__(other)
+        if result_value == NotImplemented:
+            return cast(DurationType, result_value)
+        return DurationType(result_value)
+
     def getHours(self, tz_name: str | None = None) -> IntType:
         assert tz_name is None
         return IntType(int(self.total_seconds() / 60 / 60))

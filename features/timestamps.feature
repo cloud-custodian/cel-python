@@ -418,13 +418,11 @@ Scenario: duration_range/add_over
     When CEL expression "duration('200000000000s') + duration('200000000000s')" is evaluated
     Then eval_error is 'range'
 
-@wip
 Scenario: duration_range/sub_under
 
     When CEL expression "duration('-200000000000s') - duration('200000000000s')" is evaluated
     Then eval_error is 'range'
 
-@wip
 Scenario: duration_range/sub_over
 
     When CEL expression "duration('200000000000s') - duration('-200000000000s')" is evaluated
