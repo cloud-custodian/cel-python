@@ -142,7 +142,7 @@ And   exit status is 0
 Scenario: JQ Builtin operators and functions: length
     This requires a syntax change.
 Given JSON document '[[1,2], "string", {"a":2}, null]'
-When  echo document | celpy --json-document=_ '_.map(x, size(x))' is run
+When  echo document | celpy --json-document=_ '_.map(x, x == null ? 0 : size(x))' is run
 Then  stdout is '[2, 6, 1, 0]\n'
 And   stderr is ''
 And   exit status is 0

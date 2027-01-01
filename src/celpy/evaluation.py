@@ -383,7 +383,8 @@ def function_size(container: Result) -> Result:
         celpy.celtypes.ListType and celpy.celtypes.MapType
     """
     if container is None:
-        return celpy.celtypes.IntType(0)
+        # size(null) has no overload in CEL.
+        raise TypeError("no such overload: size(null)")
     sized_container = cast(Sized, container)
     result_value = celpy.celtypes.IntType(len(sized_container))
     logger.debug("function_size(%r) = %r", container, result_value)
@@ -2342,6 +2343,17 @@ class Evaluator(lark.visitors.Interpreter[Result]):
             if isinstance(member_list, CELEvalError):
                 return member_list
 
+            if not isinstance(member_list, Iterable) or isinstance(
+                member_list, (str, bytes)
+            ):
+                # A macro applies to a list or a map; null or a scalar is an error.
+                return CELEvalError(
+                    "no such overload",
+                    TypeError,
+                    (f"{method_name_token.value}() on {member_list!r}",),
+                    tree=tree,
+                )
+
             if method_name_token.value == "map":
                 sub_expr = self.build_macro_eval(tree)
                 mapping = cast(
@@ -2849,6 +2861,23 @@ def result(activation: Activation, cel_expr: Callable[[Activation], Result]) -> 
     return value
 
 
+def macro_range(
+    activation: Activation,
+    cel_gen: Callable[[Activation], Iterable[Activation]],
+) -> Iterable[Activation]:
+    """
+    The list or map a macro applies to.
+
+    Python can iterate over a string or bytes; CEL can't.
+    These, null, and the other scalar types raise a :exc:`TypeError`.
+    (This is captured and becomes a :exc:`CELEvalError` Result.)
+    """
+    source = cel_gen(activation)
+    if not isinstance(source, Iterable) or isinstance(source, (str, bytes)):
+        raise TypeError(f"no such overload: macro on {source!r}")
+    return source
+
+
 def macro_map(
     activation: Activation,
     bind_variable: str,
@@ -2858,7 +2887,7 @@ def macro_map(
     """The results of a source.map(v, expr) macro: a list of values."""
     activations = (
         activation.nested_activation(vars={bind_variable: cast(Result, _value)})
-        for _value in cel_gen(activation)
+        for _value in macro_range(activation, cel_gen)
     )
     return celpy.celtypes.ListType(map(cel_expr, activations))
 
@@ -2871,7 +2900,7 @@ def macro_filter(
 ) -> Result:
     """The results of a source.filter(v, expr) macro: a list of values."""
     r: list[celpy.celtypes.Value] = []
-    for value in cel_gen(activation):
+    for value in macro_range(activation, cel_gen):
         f = cel_expr(
             activation.nested_activation(vars={bind_variable: cast(Result, value)})
         )
@@ -2894,7 +2923,7 @@ def macro_exists_one(
     count = 0
     activations = (
         activation.nested_activation(vars={bind_variable: cast(Result, _value)})
-        for _value in cel_gen(activation)
+        for _value in macro_range(activation, cel_gen)
     )
     for result in filter(cel_expr, activations):
         count += 1 if bool(result) else 0
@@ -2910,7 +2939,7 @@ def macro_exists(
     """The results of a source.exists(v, expr) macro: a list of values."""
     activations = (
         activation.nested_activation(vars={bind_variable: cast(Result, _value)})
-        for _value in cel_gen(activation)
+        for _value in macro_range(activation, cel_gen)
     )
     return celpy.celtypes.BoolType(
         reduce(
@@ -2933,7 +2962,7 @@ def macro_all(
     """The results of a source.all(v, expr) macro: a list of values."""
     activations = (
         activation.nested_activation(vars={bind_variable: cast(Result, _value)})
-        for _value in cel_gen(activation)
+        for _value in macro_range(activation, cel_gen)
     )
     return celpy.celtypes.BoolType(
         reduce(

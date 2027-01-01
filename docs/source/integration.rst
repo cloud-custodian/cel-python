@@ -537,7 +537,7 @@ The ``cel_program`` in the above example is an executable CEL program wrapped in
     >>> tag_policy = {
     ...     "filter": {
     ...         "type": "cel",
-    ...         "expr": "! has(resource.tags.owner) || size(resource.tags.owner) == 0"
+    ...         "expr": "! has(resource.tags.owner) || resource.tags.owner == null || size(resource.tags.owner) == 0"
     ...     }
     ... }
     >>> resources = [
