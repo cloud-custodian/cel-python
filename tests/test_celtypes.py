@@ -495,8 +495,6 @@ def test_timestamp_type():
     assert ts_1 == ts_1_m
     with pytest.raises(ValueError):
         TimestampType("2009-02-13T23:31:xyZ")
-    with pytest.raises(TypeError):
-        TimestampType(IntType(42))
     assert repr(ts_1) == repr(ts_1_m)
     assert str(ts_1) == "2009-02-13T23:31:30Z"
     for text in (
@@ -531,6 +529,25 @@ def test_timestamp_type():
     assert ts_1.getMilliseconds() == IntType(0)
     assert ts_1.getMinutes() == IntType(31)
     assert ts_1.getSeconds() == IntType(30)
+
+
+def test_timestamp_type_from_int():
+    """An int is the number of seconds since 1970-01-01T00:00:00Z."""
+    for seconds, expected in (
+        (0, "1970-01-01T00:00:00Z"),
+        (1693078740, "2023-08-26T19:39:00Z"),
+        (-1, "1969-12-31T23:59:59Z"),
+        (-62135596800, "0001-01-01T00:00:00Z"),
+        (253402300799, "9999-12-31T23:59:59Z"),
+    ):
+        assert str(TimestampType(IntType(seconds))) == expected
+        assert IntType(TimestampType(IntType(seconds))) == seconds
+    for seconds in (-62135596801, 253402300800, 2**63 - 1, -(2**63)):
+        with pytest.raises(ValueError):
+            TimestampType(IntType(seconds))
+    for value in (UintType(42), BoolType(True), DoubleType(42.0), None):
+        with pytest.raises(TypeError):
+            TimestampType(value)
 
 
 def test_timestamp_type_issue_28():
