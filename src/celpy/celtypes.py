@@ -1217,7 +1217,8 @@ class TimestampType(datetime.datetime):
         return f"{self.__class__.__name__}({str(self)!r})"
 
     def __str__(self) -> str:
-        text = self.strftime("%Y-%m-%dT%H:%M:%S")
+        # Not strftime(): on Linux, its %Y writes the year 1 as "1".
+        text = self.isoformat(timespec="seconds")[:19]
         if self.microsecond:
             text += f".{self.microsecond:06d}".rstrip("0")
         offset = self.strftime("%z")
